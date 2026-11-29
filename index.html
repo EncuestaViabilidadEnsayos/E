@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MatchHorario - Coincidencia Privada</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Ocultar barra de desplazamiento en contenedores horizontales manteniendo funcionalidad */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Navbar -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-10">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg text-slate-900 leading-tight">Viabilidad de Ensayo</h1>
+                    <p class="text-xs text-slate-500">Privacidad total • Solo muestra coincidencias</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <span id="header-today-date" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200/80">
+                    <!-- Fecha de hoy -->
+                </span>
+                <button id="btn-reset-app" class="hidden text-xs font-medium text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-2 rounded-lg transition-colors">
+                    Nueva Encuesta
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-grow max-w-4xl w-full mx-auto px-4 py-6 sm:py-8">
+
+        <!-- Sistema de notificaciones (reemplazo elegante de alert) -->
+        <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+        <!-- PASO 1: Panel Exclusivo del Administrador del Grupo -->
+        <section id="step-setup" class="max-w-xl mx-auto space-y-5 transition-all">
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+                <div class="mb-6">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-indigo-50 text-indigo-700 text-xs font-semibold rounded-md">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+                            </svg>
+                            Exclusivo Administrador del Grupo
+                        </span>
+                        <span id="setup-today-badge" class="text-xs font-medium text-slate-500 bg-slate-100 px-2.5 py-1 rounded-md">Hoy: ...</span>
+                    </div>
+                    <h2 class="text-2xl font-bold text-slate-900">Encuesta de Viabilidad de Ensayo</h2>
+                    <p class="text-sm text-slate-500 mt-1">Configura tus datos, el período y los participantes convocados para obtener el código de acceso o URL de invitación.</p>
+                </div>
+
+                <form id="setup-form" class="space-y-5">
+                    <!-- Nombre del Administrador -->
+                    <div>
+                        <label for="admin-name-input" class="block text-sm font-medium text-slate-700 mb-1.5">Tu nombre (Administrador del grupo)</label>
+                        <input type="text" id="admin-name-input" required placeholder="Ej: Martín (Administrador)" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="start-date" class="block text-sm font-medium text-slate-700 mb-1.5">Fecha de inicio</label>
+                            <input type="date" id="start-date" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                        <div>
+                            <label for="end-date" class="block text-sm font-medium text-slate-700 mb-1.5">Fecha de fin</label>
+                            <input type="date" id="end-date" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+                    </div>
+
+                    <!-- Atajos rápidos de duración -->
+                    <div>
+                        <span class="block text-xs font-medium text-slate-500 mb-2">Duración rápida desde la fecha de inicio:</span>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" data-days="1" class="quick-range-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition-colors">1 día</button>
+                            <button type="button" data-days="7" class="quick-range-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition-colors">1 semana</button>
+                            <button type="button" data-days="15" class="quick-range-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition-colors">15 días</button>
+                            <button type="button" data-days="30" class="quick-range-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition-colors">1 mes</button>
+                            <button type="button" data-days="60" class="quick-range-btn px-3 py-1.5 text-xs font-medium bg-slate-100 hover:bg-indigo-50 hover:text-indigo-700 text-slate-700 rounded-lg border border-slate-200 transition-colors">2 meses</button>
+                        </div>
+                    </div>
+
+                    <!-- Cantidad y Nombres de Participantes Convocados -->
+                    <div class="pt-3 border-t border-slate-100 space-y-4">
+                        <div>
+                            <label for="participants-count-input" class="block text-sm font-medium text-slate-700 mb-1.5">Cantidad total de participantes (incluyéndote a ti)</label>
+                            <input type="number" id="participants-count-input" min="2" max="30" value="3" required class="w-full sm:w-40 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-slate-700 mb-2">Participantes incluidos en la encuesta</label>
+                            <div id="invited-names-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <!-- Se generan dinámicamente: el primero es el administrador y luego los demás convocados -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" id="btn-create-survey" class="w-full py-3 px-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+                        </svg>
+                        <span>Generar Encuesta</span>
+                    </button>
+                </form>
+
+                <!-- Caja con Código de Ingreso y URL Generada para compartir -->
+                <div id="generated-url-box" class="hidden mt-6 pt-6 border-t border-slate-200 space-y-4">
+                    <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-4 space-y-4">
+                        <div class="flex items-center gap-2 text-emerald-800 font-bold text-sm">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>¡Encuesta sincronizada en la nube! Comparte el código o URL</span>
+                        </div>
+
+                        <!-- Código de ingreso corto -->
+                        <div>
+                            <label class="block text-xs font-semibold text-emerald-900 mb-1">Código de ingreso (recomendado para Google Sites):</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="survey-code-input" readonly class="flex-grow px-3.5 py-2 bg-white border border-emerald-300 rounded-lg text-xs text-slate-900 font-mono font-bold focus:outline-none">
+                                <button type="button" id="btn-copy-code" class="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold rounded-lg transition-colors shrink-0 flex items-center justify-center gap-1.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                                    </svg>
+                                    <span>Copiar Código</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- URL completa -->
+                        <div>
+                            <label class="block text-xs font-semibold text-emerald-900 mb-1">O comparte este enlace URL directo:</label>
+                            <div class="flex flex-col sm:flex-row gap-2">
+                                <input type="text" id="survey-url-input" readonly class="flex-grow px-3 py-2 bg-white border border-emerald-300 rounded-lg text-xs text-slate-700 font-mono focus:outline-none">
+                                <button type="button" id="btn-copy-url" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-lg transition-colors shrink-0 flex items-center justify-center gap-1.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                                    </svg>
+                                    <span>Copiar URL</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btn-enter-survey" class="w-full py-3 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-sm transition-colors flex items-center justify-center gap-2">
+                        <span>Ingresar a la encuesta ahora</span>
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Acceso rápido para participantes que recibieron un código -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">¿Recibiste un código de invitación?</h3>
+                        <p class="text-xs text-slate-500">Ingresa el código que te envió el administrador para sincronizarte en vivo.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="join-code-input" placeholder="Pega el código aquí..." class="w-full sm:w-44 px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <button type="button" id="btn-join-with-code" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white text-xs font-semibold rounded-xl transition-colors shrink-0">
+                            Entrar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- PASO 2: Carga Privada por Participante y Resultados en Tiempo Real -->
+        <section id="step-workspace" class="hidden space-y-6">
+            
+            <!-- Resumen del período y Participantes convocados -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                                En Vivo • Código: <span id="workspace-code-label" class="font-mono font-bold">...</span>
+                            </span>
+                        </div>
+                        <h2 id="display-date-range" class="text-lg font-bold text-slate-900 mt-0.5">...</h2>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span id="participant-count-badge" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold rounded-full">
+                            0 de 0 Participantes
+                        </span>
+                        <button type="button" id="btn-copy-code-workspace" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5" title="Copiar código de la encuesta">
+                            <span>Copiar Código</span>
+                        </button>
+                        <button type="button" id="btn-copy-url-workspace" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5" title="Copiar enlace de la encuesta">
+                            <span>Copiar URL</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista de participantes convocados y su estado (horarios ocultos) -->
+                <div class="pt-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <p class="text-xs font-semibold text-slate-600">Participantes convocados a la encuesta (<span id="invited-total-label">0</span>):</p>
+                        <span class="text-[11px] text-slate-400">Sincronización automática • Horarios ocultos</span>
+                    </div>
+                    <div id="participants-list" class="flex flex-wrap gap-2">
+                        <!-- Se llena dinámicamente con los nombres convocados -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Área de Carga Privada de un Nuevo Participante -->
+            <div id="private-input-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
+                            Ingreso Privado de Disponibilidad
+                        </h3>
+                        <p class="text-xs text-slate-500 mt-0.5">Selecciona tu nombre de la lista de convocados y marca tus momentos libres.</p>
+                    </div>
+                </div>
+
+                <div class="space-y-5">
+                    <!-- Selección del participante convocado -->
+                    <div>
+                        <label for="participant-name" class="block text-sm font-medium text-slate-700 mb-1.5">Selecciona quién eres</label>
+                        <select id="participant-name" class="w-full sm:w-80 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                            <!-- Se llena dinámicamente con los convocados pendientes -->
+                        </select>
+                    </div>
+
+                    <!-- Selector de Día y Rango Horario -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200/80 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+                            <div class="sm:col-span-5">
+                                <label for="slot-date" class="block text-xs font-semibold text-slate-600 mb-1">Día disponible</label>
+                                <select id="slot-date" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <!-- Se llena dinámicamente -->
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="slot-start" class="block text-xs font-semibold text-slate-600 mb-1">Desde</label>
+                                <select id="slot-start" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <!-- Horas -->
+                                </select>
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label for="slot-end" class="block text-xs font-semibold text-slate-600 mb-1">Hasta</label>
+                                <select id="slot-end" class="w-full px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                                    <!-- Horas -->
+                                </select>
+                            </div>
+                            <div class="sm:col-span-3">
+                                <button type="button" id="btn-add-slot" class="w-full py-2.5 px-3 bg-slate-800 hover:bg-slate-900 text-white text-sm font-medium rounded-xl transition-colors flex items-center justify-center gap-1.5">
+                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                    </svg>
+                                    <span>Agregar</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Lista temporal de bloques agregados por el usuario actual -->
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-xs font-medium text-slate-500">Tus horarios agregados (aún sin enviar):</span>
+                                <button type="button" id="btn-clear-current-slots" class="hidden text-xs text-rose-600 hover:underline">Limpiar todo</button>
+                            </div>
+                            <div id="current-slots-list" class="flex flex-wrap gap-2 min-h-[36px] items-center">
+                                <span class="text-xs text-slate-400">Selecciona un día, horario de inicio y fin, y presiona "Agregar".</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botón Enviar Disponibilidad -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+                        <p class="text-xs text-slate-500 flex items-center gap-1.5">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                            </svg>
+                            Tus datos se guardarán de forma privada para el resto.
+                        </p>
+                        <button type="button" id="btn-save-participant" class="py-2.5 px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded-xl text-sm shadow-sm transition-colors flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                            </svg>
+                            <span>Enviar disponibilidad</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pantalla de Confirmación y Espera tras enviar disponibilidad -->
+            <div id="waiting-confirmation-card" class="hidden bg-white rounded-2xl shadow-sm border border-indigo-200 p-6 sm:p-8 text-center space-y-5">
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mx-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                
+                <div class="max-w-lg mx-auto">
+                    <h3 id="submitted-user-title" class="text-lg font-bold text-slate-900">Tus horarios ingresados son los siguientes:</h3>
+                    <div id="submitted-slots-summary" class="mt-4 flex flex-wrap justify-center gap-2">
+                        <!-- Resumen de los horarios enviados -->
+                    </div>
+                </div>
+
+                <div id="waiting-status-box" class="bg-slate-50 border border-slate-200/80 rounded-xl p-4 max-w-md mx-auto">
+                    <p id="waiting-status-text" class="text-sm text-slate-600 font-medium leading-relaxed">
+                        Esperando que todos los miembros terminen de ingresar su información para poder obtener una conclusión.
+                    </p>
+                </div>
+
+                <div class="pt-2">
+                    <button type="button" id="btn-next-participant" class="py-2.5 px-5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-xl text-xs transition-colors inline-flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                        </svg>
+                        <span>Cargar otro participante desde este dispositivo</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Botón de Verificación de Coincidencia -->
+            <div id="check-action-container" class="hidden text-center py-2">
+                <button type="button" id="btn-check-match" class="w-full sm:w-auto py-3.5 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 mx-auto">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span>Verificar coincidencia ahora</span>
+                </button>
+            </div>
+
+            <!-- RESULTADO FINAL (Cartel Verde o Sin Coincidencia) -->
+            <div id="result-banner" class="hidden rounded-2xl p-6 sm:p-8 shadow-md transition-all">
+                <!-- Se llena dinámicamente -->
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-6 text-center text-xs text-slate-400">
+        Encuesta de Viabilidad de Ensayo • Sincronización en tiempo real y privacidad garantizada.
+        // Configuración e inicialización segura de Firebase
+        // Si publicas en Google Sites / Netlify y quieres sincronización en tiempo real entre distintos celulares,
+        // pega aquí tu objeto firebaseConfig de console.firebase.google.com:
+        const MANUAL_FIREBASE_CONFIG = null; 
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let app = null;
+        let auth = null;
+        let db = null;
+        let isCloudAvailable = false;
+
+        try {
+            const rawConfig = (typeof __firebase_config !== 'undefined' && __firebase_config)
+                ? JSON.parse(__firebase_config)
+                : MANUAL_FIREBASE_CONFIG;
+
+            if (rawConfig) {
+                app = initializeApp(rawConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                isCloudAvailable = true;
+            }
+        } catch (e) {
+            console.warn("Ejecutando en modo autónomo:", e);
+        }
+
+        let currentUser = null;
+        let unsubscribeSurvey = null;
+        let unsubscribeSubmissions = null;
+
+        /**
+         * ESTADO DE LA APLICACIÓN
+         */
+        const appState = {
+            startDate: null,
+            endDate: null,
+            datesList: [],
+            invitedParticipants: [],
+            surveyCode: '',
+            surveyUrl: '',
+            participants: [],
+            currentDraftSlots: [],
+            mySubmittedName: null,
+            mySubmittedSlots: []
+        };
+
+        // Referencias al DOM
+        const DOM = {
+            stepSetup: document.getElementById('step-setup'),
+            stepWorkspace: document.getElementById('step-workspace'),
+            setupForm: document.getElementById('setup-form'),
+            adminNameInput: document.getElementById('admin-name-input'),
+            startDateInput: document.getElementById('start-date'),
+            endDateInput: document.getElementById('end-date'),
+            quickRangeBtns: document.querySelectorAll('.quick-range-btn'),
+            participantsCountInput: document.getElementById('participants-count-input'),
+            invitedNamesContainer: document.getElementById('invited-names-container'),
+            btnCreateSurvey: document.getElementById('btn-create-survey'),
+            generatedUrlBox: document.getElementById('generated-url-box'),
+            surveyCodeInput: document.getElementById('survey-code-input'),
+            btnCopyCode: document.getElementById('btn-copy-code'),
+            surveyUrlInput: document.getElementById('survey-url-input'),
+            btnCopyUrl: document.getElementById('btn-copy-url'),
+            btnEnterSurvey: document.getElementById('btn-enter-survey'),
+            joinCodeInput: document.getElementById('join-code-input'),
+            btnJoinWithCode: document.getElementById('btn-join-with-code'),
+            headerTodayDate: document.getElementById('header-today-date'),
+            setupTodayBadge: document.getElementById('setup-today-badge'),
+            btnResetApp: document.getElementById('btn-reset-app'),
+            workspaceCodeLabel: document.getElementById('workspace-code-label'),
+            displayDateRange: document.getElementById('display-date-range'),
+            participantCountBadge: document.getElementById('participant-count-badge'),
+            invitedTotalLabel: document.getElementById('invited-total-label'),
+            btnCopyCodeWorkspace: document.getElementById('btn-copy-code-workspace'),
+            btnCopyUrlWorkspace: document.getElementById('btn-copy-url-workspace'),
+            participantsList: document.getElementById('participants-list'),
+            participantNameInput: document.getElementById('participant-name'),
+            slotDateSelect: document.getElementById('slot-date'),
+            slotStartSelect: document.getElementById('slot-start'),
+            slotEndSelect: document.getElementById('slot-end'),
+            btnAddSlot: document.getElementById('btn-add-slot'),
+            btnClearCurrentSlots: document.getElementById('btn-clear-current-slots'),
+            currentSlotsList: document.getElementById('current-slots-list'),
+            btnSaveParticipant: document.getElementById('btn-save-participant'),
+            privateInputCard: document.getElementById('private-input-card'),
+            waitingConfirmationCard: document.getElementById('waiting-confirmation-card'),
+            submittedUserTitle: document.getElementById('submitted-user-title'),
+            submittedSlotsSummary: document.getElementById('submitted-slots-summary'),
+            waitingStatusText: document.getElementById('waiting-status-text'),
+            btnNextParticipant: document.getElementById('btn-next-participant'),
+            checkActionContainer: document.getElementById('check-action-container'),
+            btnCheckMatch: document.getElementById('btn-check-match'),
+            resultBanner: document.getElementById('result-banner'),
+            toastContainer: document.getElementById('toast-container')
+        };
+
+        /**
+         * AUTENTICACIÓN INICIAL ANTES DE OPERAR EN FIRESTORE
+         */
+        async function ensureAuthenticated() {
+            if (!isCloudAvailable || !auth) return null;
+            if (currentUser) return currentUser;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+                return currentUser;
+            } catch (err) {
+                console.error("Error de autenticación:", err);
+                return null;
+            }
+        }
+
+        /**
+         * FUNCIONES AUXILIARES DE FECHAS, HORAS Y NOTIFICACIONES
+         */
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs font-medium pointer-events-auto transition-all transform translate-y-0 opacity-100`;
+            toast.textContent = message;
+            DOM.toastContainer.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function addDaysToISO(isoStr, daysToAdd) {
+            const [y, m, d] = isoStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            date.setDate(date.getDate() + daysToAdd);
+            const ny = date.getFullYear();
+            const nm = String(date.getMonth() + 1).padStart(2, '0');
+            const nd = String(date.getDate()).padStart(2, '0');
+            return `${ny}-${nm}-${nd}`;
+        }
+
+        function getDaysDifference(startISO, endISO) {
+            const [y1, m1, d1] = startISO.split('-').map(Number);
+            const [y2, m2, d2] = endISO.split('-').map(Number);
+            const dt1 = new Date(y1, m1 - 1, d1);
+            const dt2 = new Date(y2, m2 - 1, d2);
+            return Math.round((dt2 - dt1) / (1000 * 60 * 60 * 24)) + 1;
+        }
+
+        function generateDateRangeArray(startISO, endISO) {
+            const list = [];
+            let current = startISO;
+            while (current <= endISO) {
+                list.push(current);
+                current = addDaysToISO(current, 1);
+            }
+            return list;
+        }
+
+        function formatDateSpanish(isoStr, includeYear = false) {
+            if (!isoStr) return '';
+            const [y, m, d] = isoStr.split('-').map(Number);
+            const date = new Date(y, m - 1, d);
+            const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+            const months = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+            const base = `${days[date.getDay()]} ${d} ${months[m - 1]}`;
+            return includeYear ? `${base} ${y}` : base;
+        }
+
+        function timeToMinutes(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function minutesToTime(totalMins) {
+            const h = Math.floor(totalMins / 60);
+            const m = totalMins % 60;
+            return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        }
+
+        function copyTextToClipboard(text, label = 'Texto') {
+            const tempInput = document.createElement('input');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            tempInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(`${label} copiado al portapapeles.`, 'success');
+            } catch (err) {
+                showToast('No se pudo copiar automáticamente. Selecciónalo manualmente.', 'error');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function generateShortSurveyCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = 'ENS-';
+            for (let i = 0; i < 6; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function sanitizeDocId(name) {
+            return encodeURIComponent(name.trim().toLowerCase()).replace(/%/g, '_');
+        }
+
+        // Codifica y decodifica la encuesta en un código autónomo (funciona en Google Sites sin servidor)
+        function encodeSurveyPayload(payload) {
+            try {
+                const json = JSON.stringify(payload);
+                const b64 = btoa(unescape(encodeURIComponent(json)));
+                return `${payload.code}.${b64}`;
+            } catch (e) {
+                return payload.code;
+            }
+        }
+
+        function decodeSurveyPayload(rawToken) {
+            try {
+                const cleaned = rawToken.trim().replace(/^.*#encuesta=/i, '');
+                const dotIdx = cleaned.indexOf('.');
+                if (dotIdx === -1) return { code: cleaned.toUpperCase(), data: null };
+                const code = cleaned.substring(0, dotIdx).toUpperCase();
+                const b64 = cleaned.substring(dotIdx + 1);
+                const json = decodeURIComponent(escape(atob(b64)));
+                return { code, data: JSON.parse(json) };
+            } catch (e) {
+                return { code: rawToken.trim().toUpperCase(), data: null };
+            }
+        }
+
+        function getCleanPublicBaseUrl() {
+            // Si está incrustado en Google Sites, intenta obtener la URL padre limpia o usa la actual sin hash
+            try {
+                if (window.top !== window.self && document.referrer && !document.referrer.includes('googleusercontent.com')) {
+                    return document.referrer.split('#')[0].split('?')[0];
+                }
+            } catch (e) {}
+            const current = window.location.href.split('#')[0].split('?')[0];
+            return current.includes('googleusercontent.com') ? '' : current;
+        }
+
+        /**
+         * GENERAR INPUTS DE NOMBRES SEGÚN CANTIDAD DE PARTICIPANTES
+         */
+        function renderInvitedNameInputs(count) {
+            const existingValues = Array.from(DOM.invitedNamesContainer.querySelectorAll('.invited-name-field')).map(inp => inp.value);
+            const adminName = DOM.adminNameInput.value.trim();
+            DOM.invitedNamesContainer.innerHTML = '';
+
+            const adminWrapper = document.createElement('div');
+            adminWrapper.className = 'relative';
+            adminWrapper.innerHTML = `
+                <input type="text" readonly value="${escapeHTML(adminName || 'Administrador (Tú)')}"
+                    class="w-full pl-3.5 pr-24 py-2 bg-indigo-50/80 border border-indigo-200 text-indigo-900 rounded-xl text-sm font-semibold cursor-default focus:outline-none"
+                    title="Ya estás incluido en la cantidad total de participantes">
+                <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold uppercase tracking-wide bg-indigo-600 text-white px-2 py-0.5 rounded-md">
+                    Tú (Admin)
+                </span>
+            `;
+            DOM.invitedNamesContainer.appendChild(adminWrapper);
+
+            const extraCount = Math.max(1, count - 1);
+            for (let i = 0; i < extraCount; i++) {
+                const wrapper = document.createElement('div');
+                const val = existingValues[i] !== undefined ? existingValues[i] : '';
+                wrapper.innerHTML = `
+                    <input type="text" required placeholder="Nombre participante ${i + 2}" value="${escapeHTML(val)}"
+                        class="invited-name-field w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition-all">
+                `;
+                DOM.invitedNamesContainer.appendChild(wrapper);
+            }
+        }
+
+        /**
+         * CONECTAR Y ESCUCHAR EN TIEMPO REAL UNA ENCUESTA EN FIRESTORE O MODO AUTÓNOMO
+         */
+        async function joinSurveyRealtime(rawInput) {
+            const parsed = decodeSurveyPayload(rawInput);
+            const cleanCode = parsed.code;
+            if (!cleanCode) return false;
+
+            const baseUrl = getCleanPublicBaseUrl();
+            const fullToken = encodeSurveyPayload(parsed.data || {
+                code: cleanCode,
+                startDate: appState.startDate,
+                endDate: appState.endDate,
+                invitedParticipants: appState.invitedParticipants
+            });
+            const url = baseUrl ? `${baseUrl}#encuesta=${fullToken}` : `#encuesta=${fullToken}`;
+
+            // Si no hay nube configurada (ej. Google Sites sin Firebase), carga directamente desde el código autónomo
+            if (!isCloudAvailable || !db) {
+                if (parsed.data && parsed.data.startDate && parsed.data.invitedParticipants) {
+                    appState.startDate = parsed.data.startDate;
+                    appState.endDate = parsed.data.endDate;
+                    appState.datesList = generateDateRangeArray(parsed.data.startDate, parsed.data.endDate);
+                    appState.invitedParticipants = parsed.data.invitedParticipants;
+                    appState.surveyCode = fullToken;
+                    appState.surveyUrl = url;
+                    enterWorkspace();
+                    return true;
+                }
+                if (appState.surveyCode.startsWith(cleanCode) && appState.invitedParticipants.length > 0) {
+                    enterWorkspace();
+                    return true;
+                }
+                showToast('Código inválido o incompleto. Pide al administrador el código completo.', 'error');
+                return false;
+            }
+
+            const user = await ensureAuthenticated();
+            if (!user) return false;
+
+            try {
+                const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', cleanCode);
+                const snap = await getDoc(surveyRef);
+
+                let data = snap.exists() ? snap.data() : parsed.data;
+                if (!data) {
+                    showToast('No se encontró ninguna encuesta con ese código.', 'error');
+                    return false;
+                }
+
+                appState.startDate = data.startDate;
+                appState.endDate = data.endDate;
+                appState.datesList = generateDateRangeArray(data.startDate, data.endDate);
+                appState.invitedParticipants = data.invitedParticipants || [];
+                appState.surveyCode = fullToken;
+                appState.surveyUrl = url;
+
+                try {
+                    if (baseUrl) window.history.replaceState(null, '', url);
+                } catch (err) {}
+
+                // Cancelar listeners previos si los hubiera
+                if (unsubscribeSurvey) unsubscribeSurvey();
+                if (unsubscribeSubmissions) unsubscribeSubmissions();
+
+                // Escuchar en vivo los envíos de todos los participantes de esta encuesta
+                const submissionsCol = collection(db, 'artifacts', appId, 'public', 'data', `survey_${cleanCode}_submissions`);
+                unsubscribeSubmissions = onSnapshot(submissionsCol, (querySnap) => {
+                    const loadedParticipants = [];
+                    querySnap.forEach(docSnap => {
+                        const sub = docSnap.data();
+                        if (sub && sub.name && Array.isArray(sub.blocks)) {
+                            loadedParticipants.push({
+                                id: docSnap.id,
+                                name: sub.name,
+                                blocks: new Set(sub.blocks)
+                            });
+                        }
+                    });
+                    appState.participants = loadedParticipants;
+                    renderParticipantsList();
+
+                    // Si ya respondieron todos los convocados, evaluar automáticamente la coincidencia en vivo
+                    if (appState.invitedParticipants.length > 0 && appState.participants.length >= appState.invitedParticipants.length) {
+                        DOM.waitingStatusText.textContent = "¡Todos los participantes han completado su disponibilidad! Conclusión lista abajo.";
+                        computeAndRenderMatch(false);
+                    } else if (!DOM.resultBanner.classList.contains('hidden') && appState.participants.length >= 2) {
+                        // Actualizar resultado si ya estaba abierto
+                        computeAndRenderMatch(false);
+                    }
+                }, (error) => {
+                    console.error("Error en sincronización en vivo:", error);
+                    showToast("Error al sincronizar cambios en tiempo real.", "error");
+                });
+
+                enterWorkspace();
+                return true;
+            } catch (err) {
+                console.error("Error al unir a encuesta:", err);
+                showToast('Error al conectar con la encuesta.', 'error');
+                return false;
+            }
+        }
+
+        function checkUrlForSurvey() {
+            const hash = window.location.hash;
+            if (hash && hash.toLowerCase().startsWith('#encuesta=')) {
+                const codeFromHash = hash.split('=')[1];
+                return joinSurveyRealtime(codeFromHash);
+            }
+            return false;
+        }
+
+        /**
+         * INICIALIZACIÓN Y EVENTOS DEL PASO 1
+         */
+        async function init() {
+            const today = getTodayISO();
+            const todayFormatted = formatDateSpanish(today, true);
+
+            DOM.headerTodayDate.innerHTML = `
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span>Hoy: ${todayFormatted}</span>
+            `;
+            DOM.setupTodayBadge.textContent = `Hoy: ${todayFormatted}`;
+
+            DOM.startDateInput.value = today;
+            DOM.startDateInput.min = today;
+            DOM.endDateInput.value = addDaysToISO(today, 6);
+            DOM.endDateInput.min = today;
+
+            renderInvitedNameInputs(parseInt(DOM.participantsCountInput.value, 10) || 3);
+
+            DOM.adminNameInput.addEventListener('input', () => {
+                const adminDisplayInput = DOM.invitedNamesContainer.querySelector('input[readonly]');
+                if (adminDisplayInput) {
+                    adminDisplayInput.value = DOM.adminNameInput.value.trim() || 'Administrador (Tú)';
+                }
+            });
+
+            DOM.participantsCountInput.addEventListener('input', () => {
+                let count = parseInt(DOM.participantsCountInput.value, 10);
+                if (isNaN(count) || count < 2) count = 2;
+                if (count > 30) count = 30;
+                renderInvitedNameInputs(count);
+            });
+
+            DOM.quickRangeBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const days = parseInt(btn.dataset.days, 10);
+                    const baseStart = DOM.startDateInput.value || today;
+                    DOM.startDateInput.value = baseStart;
+                    DOM.endDateInput.value = addDaysToISO(baseStart, days - 1);
+                });
+            });
+
+            DOM.startDateInput.addEventListener('change', () => {
+                if (DOM.startDateInput.value) {
+                    DOM.endDateInput.min = DOM.startDateInput.value;
+                    if (DOM.endDateInput.value < DOM.startDateInput.value) {
+                        DOM.endDateInput.value = DOM.startDateInput.value;
+                    }
+                }
+            });
+
+            // Envío del formulario del Administrador para crear encuesta en Firestore
+            DOM.setupForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const start = DOM.startDateInput.value;
+                const end = DOM.endDateInput.value;
+
+                if (!start || !end) {
+                    showToast('Por favor selecciona ambas fechas.', 'error');
+                    return;
+                }
+
+                if (end < start) {
+                    showToast('La fecha de fin no puede ser anterior a la de inicio.', 'error');
+                    return;
+                }
+
+                const diffDays = getDaysDifference(start, end);
+                if (diffDays > 62) {
+                    showToast('El período máximo permitido es de 2 meses (62 días).', 'error');
+                    return;
+                }
+
+                const adminName = DOM.adminNameInput.value.trim();
+                if (!adminName) {
+                    showToast('Por favor ingresa tu nombre como administrador.', 'error');
+                    DOM.adminNameInput.focus();
+                    return;
+                }
+
+                const nameInputs = Array.from(DOM.invitedNamesContainer.querySelectorAll('.invited-name-field'));
+                const extraNames = nameInputs.map((inp, idx) => inp.value.trim() || `Participante ${idx + 2}`);
+                const names = [adminName, ...extraNames];
+
+                const uniqueNames = new Set(names.map(n => n.toLowerCase()));
+                if (uniqueNames.size !== names.length) {
+                    showToast('Por favor ingresa nombres distintos para cada participante (incluido el tuyo).', 'error');
+                    return;
+                }
+
+                DOM.btnCreateSurvey.disabled = true;
+                DOM.btnCreateSurvey.classList.add('opacity-60');
+
+                try {
+                    const shortCode = generateShortSurveyCode();
+                    const payload = {
+                        code: shortCode,
+                        adminName,
+                        startDate: start,
+                        endDate: end,
+                        invitedParticipants: names
+                    };
+                    const fullToken = encodeSurveyPayload(payload);
+                    const baseUrl = getCleanPublicBaseUrl();
+                    const url = baseUrl ? `${baseUrl}#encuesta=${fullToken}` : `Entra a tu Google Sites y pega el código de arriba`;
+
+                    appState.startDate = start;
+                    appState.endDate = end;
+                    appState.datesList = generateDateRangeArray(start, end);
+                    appState.invitedParticipants = names;
+                    appState.surveyCode = fullToken;
+                    appState.surveyUrl = url;
+
+                    if (isCloudAvailable && db) {
+                        const user = await ensureAuthenticated();
+                        if (user) {
+                            const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', shortCode);
+                            await setDoc(surveyRef, {
+                                ...payload,
+                                createdAt: Date.now(),
+                                createdBy: user.uid
+                            });
+                        }
+                    }
+
+                    try {
+                        if (baseUrl) window.history.replaceState(null, '', url);
+                    } catch (err) {}
+
+                    DOM.surveyCodeInput.value = fullToken;
+                    DOM.surveyUrlInput.value = url;
+                    DOM.generatedUrlBox.classList.remove('hidden');
+                    DOM.generatedUrlBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    showToast(isCloudAvailable ? '¡Encuesta creada en tiempo real!' : '¡Encuesta generada! Comparte el código.', 'success');
+                } catch (err) {
+                    console.error("Error al guardar encuesta:", err);
+                    showToast('No se pudo crear la encuesta. Intenta de nuevo.', 'error');
+                } finally {
+                    DOM.btnCreateSurvey.disabled = false;
+                    DOM.btnCreateSurvey.classList.remove('opacity-60');
+                }
+            });
+
+            DOM.btnCopyCode.addEventListener('click', () => {
+                copyTextToClipboard(appState.surveyCode, 'Código de ingreso');
+            });
+
+            DOM.btnCopyUrl.addEventListener('click', () => {
+                copyTextToClipboard(appState.surveyUrl, 'Enlace URL');
+            });
+
+            DOM.btnCopyCodeWorkspace.addEventListener('click', () => {
+                copyTextToClipboard(appState.surveyCode, 'Código de ingreso');
+            });
+
+            DOM.btnCopyUrlWorkspace.addEventListener('click', () => {
+                copyTextToClipboard(appState.surveyUrl, 'Enlace URL');
+            });
+
+            DOM.btnEnterSurvey.addEventListener('click', () => {
+                joinSurveyRealtime(appState.surveyCode);
+            });
+
+            // Ingreso con código desde la pantalla inicial
+            DOM.btnJoinWithCode.addEventListener('click', () => {
+                const code = DOM.joinCodeInput.value.trim();
+                if (!code) {
+                    showToast('Ingresa el código que te envió el administrador.', 'error');
+                    return;
+                }
+                joinSurveyRealtime(code);
+            });
+
+            // Botón Nueva Encuesta (Reinicio)
+            DOM.btnResetApp.addEventListener('click', () => {
+                if (unsubscribeSurvey) unsubscribeSurvey();
+                if (unsubscribeSubmissions) unsubscribeSubmissions();
+                appState.participants = [];
+                appState.currentDraftSlots = [];
+                appState.invitedParticipants = [];
+                appState.mySubmittedName = null;
+                appState.mySubmittedSlots = [];
+                DOM.generatedUrlBox.classList.add('hidden');
+                DOM.resultBanner.classList.add('hidden');
+                DOM.waitingConfirmationCard.classList.add('hidden');
+                DOM.privateInputCard.classList.remove('hidden');
+                DOM.stepWorkspace.classList.add('hidden');
+                DOM.stepSetup.classList.remove('hidden');
+                DOM.btnResetApp.classList.add('hidden');
+                try {
+                    window.history.replaceState(null, '', window.location.href.split('#')[0]);
+                } catch (err) {}
+            });
+
+            populateTimeSelects();
+            ensureAuthenticated();
+            checkUrlForSurvey();
+        }
+
+        function enterWorkspace() {
+            DOM.stepSetup.classList.add('hidden');
+            DOM.stepWorkspace.classList.remove('hidden');
+            DOM.btnResetApp.classList.remove('hidden');
+
+            const daysCount = appState.datesList.length;
+            const shortDisplayCode = appState.surveyCode.split('.')[0];
+            DOM.workspaceCodeLabel.textContent = shortDisplayCode;
+            DOM.displayDateRange.textContent = `${formatDateSpanish(appState.startDate, true)} al ${formatDateSpanish(appState.endDate, true)} (${daysCount} ${daysCount === 1 ? 'día' : 'días'})`;
+            DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
+
+            DOM.slotDateSelect.innerHTML = '';
+            appState.datesList.forEach(dateISO => {
+                const option = document.createElement('option');
+                option.value = dateISO;
+                option.textContent = formatDateSpanish(dateISO, false);
+                DOM.slotDateSelect.appendChild(option);
+            });
+
+            renderDraftSlots();
+            renderParticipantsList();
+        }
+
+        /**
+         * LLENAR SELECTORES DE HORA (Intervalos de 30 min)
+         */
+        function populateTimeSelects() {
+            DOM.slotStartSelect.innerHTML = '';
+            DOM.slotEndSelect.innerHTML = '';
+
+            for (let mins = 0; mins < 24 * 60; mins += 30) {
+                const timeStr = minutesToTime(mins);
+                const optStart = document.createElement('option');
+                optStart.value = timeStr;
+                optStart.textContent = timeStr;
+                if (timeStr === '09:00') optStart.selected = true;
+                DOM.slotStartSelect.appendChild(optStart);
+            }
+
+            for (let mins = 30; mins <= 24 * 60; mins += 30) {
+                const timeStr = minutesToTime(mins);
+                const optEnd = document.createElement('option');
+                optEnd.value = timeStr;
+                optEnd.textContent = timeStr === '24:00' ? '24:00 (Fin del día)' : timeStr;
+                if (timeStr === '12:00') optEnd.selected = true;
+                DOM.slotEndSelect.appendChild(optEnd);
+            }
+        }
+
+        /**
+         * GESTIÓN DE HORARIOS BORRADOR DEL PARTICIPANTE ACTUAL
+         */
+        DOM.btnAddSlot.addEventListener('click', () => {
+            const date = DOM.slotDateSelect.value;
+            const start = DOM.slotStartSelect.value;
+            const end = DOM.slotEndSelect.value;
+
+            const startMins = timeToMinutes(start);
+            const endMins = timeToMinutes(end);
+
+            if (endMins <= startMins) {
+                showToast('La hora de fin debe ser posterior a la hora de inicio.', 'error');
+                return;
+            }
+
+            const exists = appState.currentDraftSlots.some(s => s.date === date && s.start === start && s.end === end);
+            if (exists) {
+                showToast('Ese bloque horario ya está agregado.', 'info');
+                return;
+            }
+
+            appState.currentDraftSlots.push({ date, start, end });
+            appState.currentDraftSlots.sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return timeToMinutes(a.start) - timeToMinutes(b.start);
+            });
+
+            renderDraftSlots();
+        });
+
+        DOM.btnClearCurrentSlots.addEventListener('click', () => {
+            appState.currentDraftSlots = [];
+            renderDraftSlots();
+        });
+
+        function renderDraftSlots() {
+            DOM.currentSlotsList.innerHTML = '';
+
+            if (appState.currentDraftSlots.length === 0) {
+                DOM.btnClearCurrentSlots.classList.add('hidden');
+                DOM.currentSlotsList.innerHTML = '<span class="text-xs text-slate-400">Selecciona un día, horario de inicio y fin, y presiona "Agregar".</span>';
+                return;
+            }
+
+            DOM.btnClearCurrentSlots.classList.remove('hidden');
+
+            appState.currentDraftSlots.forEach((slot, index) => {
+                const badge = document.createElement('div');
+                badge.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 text-indigo-800 border border-indigo-200 rounded-lg text-xs font-medium';
+                badge.innerHTML = `
+                    <span><strong>${formatDateSpanish(slot.date)}</strong>: ${slot.start} - ${slot.end}</span>
+                    <button type="button" data-idx="${index}" class="remove-draft-btn text-indigo-400 hover:text-rose-600 focus:outline-none" title="Quitar">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                `;
+                DOM.currentSlotsList.appendChild(badge);
+            });
+
+            document.querySelectorAll('.remove-draft-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const idx = parseInt(btn.dataset.idx, 10);
+                    appState.currentDraftSlots.splice(idx, 1);
+                    renderDraftSlots();
+                });
+            });
+        }
+
+        /**
+         * ENVIAR DISPONIBILIDAD DEL PARTICIPANTE A FIRESTORE EN TIEMPO REAL
+         */
+        DOM.btnSaveParticipant.addEventListener('click', async () => {
+            const name = DOM.participantNameInput.value;
+
+            if (!name) {
+                showToast('Selecciona tu nombre de la lista de convocados.', 'error');
+                return;
+            }
+
+            if (appState.currentDraftSlots.length === 0) {
+                showToast('Agrega al menos un bloque horario antes de enviar.', 'error');
+                return;
+            }
+
+            DOM.btnSaveParticipant.disabled = true;
+            DOM.btnSaveParticipant.classList.add('opacity-60');
+
+            try {
+                // Convertir rangos horarios a bloques atómicos de 30 minutos
+                const atomicBlocks = new Set();
+                appState.currentDraftSlots.forEach(slot => {
+                    const startM = timeToMinutes(slot.start);
+                    const endM = timeToMinutes(slot.end);
+                    for (let m = startM; m < endM; m += 30) {
+                        atomicBlocks.add(`${slot.date}|${m}`);
+                    }
+                });
+
+                if (isCloudAvailable && db) {
+                    const user = await ensureAuthenticated();
+                    if (user) {
+                        const docId = sanitizeDocId(name);
+                        const subRef = doc(db, 'artifacts', appId, 'public', 'data', `survey_${appState.surveyCode}_submissions`, docId);
+                        await setDoc(subRef, {
+                            name: name,
+                            blocks: Array.from(atomicBlocks),
+                            submittedAt: Date.now(),
+                            uid: user.uid
+                        });
+                    }
+                } else {
+                    // Fallback en memoria si se abre localmente sin servidor Firebase
+                    const existingIdx = appState.participants.findIndex(p => p.name === name);
+                    if (existingIdx >= 0) {
+                        appState.participants[existingIdx].blocks = atomicBlocks;
+                    } else {
+                        appState.participants.push({ id: sanitizeDocId(name), name, blocks: atomicBlocks });
+                    }
+                    renderParticipantsList();
+                    if (appState.invitedParticipants.length > 0 && appState.participants.length >= appState.invitedParticipants.length) {
+                        DOM.waitingStatusText.textContent = "¡Todos los participantes han completado su disponibilidad! Conclusión lista abajo.";
+                        computeAndRenderMatch(false);
+                    }
+                }
+
+                appState.mySubmittedName = name;
+                appState.mySubmittedSlots = [...appState.currentDraftSlots];
+
+                // Mostrar pantalla de confirmación con los horarios recién ingresados
+                DOM.submittedUserTitle.textContent = `${name}, tus horarios ingresados son los siguientes:`;
+                DOM.submittedSlotsSummary.innerHTML = appState.mySubmittedSlots.map(slot => `
+                    <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-semibold">
+                        <span>${formatDateSpanish(slot.date)}</span>
+                        <span class="text-indigo-400">•</span>
+                        <span>${slot.start} a ${slot.end} hs</span>
+                    </div>
+                `).join('');
+
+                appState.currentDraftSlots = [];
+                renderDraftSlots();
+
+                DOM.privateInputCard.classList.add('hidden');
+                DOM.waitingConfirmationCard.classList.remove('hidden');
+
+                showToast(`Disponibilidad de "${name}" sincronizada en vivo.`, 'success');
+            } catch (err) {
+                console.error("Error al enviar disponibilidad:", err);
+                showToast('Error al enviar tu disponibilidad. Intenta nuevamente.', 'error');
+            } finally {
+                DOM.btnSaveParticipant.disabled = false;
+                DOM.btnSaveParticipant.classList.remove('opacity-60');
+            }
+        });
+
+        // Pasar al formulario limpio para cargar otro miembro desde el mismo dispositivo si se desea
+        DOM.btnNextParticipant.addEventListener('click', () => {
+            DOM.waitingConfirmationCard.classList.add('hidden');
+            DOM.privateInputCard.classList.remove('hidden');
+            DOM.participantNameInput.focus();
+        });
+
+        function renderParticipantsList() {
+            const submittedCount = appState.participants.length;
+            const totalInvited = appState.invitedParticipants.length;
+            const submittedNames = new Set(appState.participants.map(p => p.name));
+
+            DOM.participantCountBadge.textContent = `${submittedCount} de ${totalInvited} completados`;
+
+            // Renderizar chips de todos los participantes convocados (completados vs pendientes)
+            DOM.participantsList.innerHTML = '';
+            appState.invitedParticipants.forEach(invitedName => {
+                const isDone = submittedNames.has(invitedName);
+                const chip = document.createElement('div');
+                if (isDone) {
+                    chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-semibold';
+                    chip.innerHTML = `
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                        </svg>
+                        <span>${escapeHTML(invitedName)}</span>
+                        <span class="text-[10px] font-medium text-emerald-700 bg-white px-1.5 py-0.5 rounded border border-emerald-200">Enviado (Oculto)</span>
+                    `;
+                } else {
+                    chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium';
+                    chip.innerHTML = `
+                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                        <span>${escapeHTML(invitedName)}</span>
+                        <span class="text-[10px] text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">Pendiente</span>
+                    `;
+                }
+                DOM.participantsList.appendChild(chip);
+            });
+
+            // Actualizar el selector con los participantes que aún faltan por cargar
+            DOM.participantNameInput.innerHTML = '';
+            const pendingNames = appState.invitedParticipants.filter(n => !submittedNames.has(n));
+            if (pendingNames.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = '';
+                opt.textContent = 'Todos los convocados han respondido';
+                DOM.participantNameInput.appendChild(opt);
+                DOM.btnNextParticipant.classList.add('hidden');
+            } else {
+                pendingNames.forEach(name => {
+                    const opt = document.createElement('option');
+                    opt.value = name;
+                    opt.textContent = name;
+                    DOM.participantNameInput.appendChild(opt);
+                });
+                DOM.btnNextParticipant.classList.remove('hidden');
+            }
+
+            // Mostrar botón de verificar cuando hay 2 o más personas cargadas
+            if (submittedCount >= 2) {
+                DOM.checkActionContainer.classList.remove('hidden');
+            } else {
+                DOM.checkActionContainer.classList.add('hidden');
+            }
+        }
+
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        /**
+         * ALGORITMO DE INTERSECCIÓN PRIVADA
+         */
+        function computeAndRenderMatch(shouldScroll = true) {
+            if (appState.participants.length < 2) {
+                showToast('Se necesitan al menos 2 participantes para comparar.', 'error');
+                return;
+            }
+
+            const firstBlocks = Array.from(appState.participants[0].blocks);
+            const commonBlocks = firstBlocks.filter(block =>
+                appState.participants.every(p => p.blocks.has(block))
+            );
+
+            DOM.resultBanner.classList.remove('hidden');
+
+            const isCompleteGroup = appState.participants.length >= appState.invitedParticipants.length;
+            const groupLabel = isCompleteGroup
+                ? `los ${appState.participants.length} participantes convocados`
+                : `${appState.participants.length} de ${appState.invitedParticipants.length} participantes que ya respondieron`;
+
+            if (commonBlocks.length === 0) {
+                DOM.resultBanner.className = 'rounded-2xl p-6 sm:p-8 shadow-sm bg-rose-50 border-2 border-rose-200 text-rose-950 transition-all';
+                DOM.resultBanner.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-rose-900">No hay coincidencia en este período</h3>
+                            <p class="text-sm text-rose-700 mt-1 leading-relaxed">
+                                Entre <strong>${groupLabel}</strong> no existe ningún día y horario en común dentro del rango seleccionado. Los horarios individuales permanecen ocultos.
+                            </p>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const groupedMatches = groupCommonBlocks(commonBlocks);
+
+                let matchesHTML = groupedMatches.map(m => `
+                    <div class="bg-white/90 backdrop-blur-sm border border-emerald-300 rounded-xl px-4 py-3 flex items-center justify-between shadow-sm">
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                            <span class="font-bold text-emerald-950 text-sm">${formatDateSpanish(m.date, true)}</span>
+                        </div>
+                        <span class="font-semibold text-emerald-800 text-sm bg-emerald-100/80 px-3 py-1 rounded-lg">
+                            ${m.start} a ${m.end} hs
+                        </span>
+                    </div>
+                `).join('');
+
+                DOM.resultBanner.className = 'rounded-2xl p-6 sm:p-8 shadow-md bg-emerald-600 text-white transition-all';
+                DOM.resultBanner.innerHTML = `
+                    <div class="flex flex-col sm:flex-row items-center sm:items-start gap-4 text-center sm:text-left mb-5">
+                        <div class="w-12 h-12 rounded-2xl bg-emerald-500 text-white flex items-center justify-center shrink-0 shadow-inner">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </div>
+                        <div>
+                            <span class="inline-block px-2.5 py-0.5 bg-emerald-700/80 text-emerald-100 text-xs font-semibold rounded-md mb-1">¡Coincidencia Encontrada!</span>
+                            <h3 class="text-2xl font-bold text-white">¡Pueden encontrarse!</h3>
+                            <p class="text-sm text-emerald-100 mt-1">
+                                Coinciden <strong>${groupLabel}</strong> en los siguientes horarios (el resto de sus agendas sigue siendo privado):
+                            </p>
+                        </div>
+                    </div>
+                    <div class="space-y-2.5">
+                        ${matchesHTML}
+                    </div>
+                `;
+            }
+
+            if (shouldScroll) {
+                DOM.resultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        }
+
+        DOM.btnCheckMatch.addEventListener('click', () => {
+            computeAndRenderMatch(true);
+        });
+
+        function groupCommonBlocks(blocksArray) {
+            const parsed = blocksArray.map(b => {
+                const [date, minsStr] = b.split('|');
+                return { date, mins: parseInt(minsStr, 10) };
+            }).sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return a.mins - b.mins;
+            });
+
+            const ranges = [];
+            let currentRange = null;
+
+            parsed.forEach(item => {
+                if (!currentRange) {
+                    currentRange = {
+                        date: item.date,
+                        startMins: item.mins,
+                        endMins: item.mins + 30
+                    };
+                } else if (currentRange.date === item.date && currentRange.endMins === item.mins) {
+                    currentRange.endMins += 30;
+                } else {
+                    ranges.push({
+                        date: currentRange.date,
+                        start: minutesToTime(currentRange.startMins),
+                        end: minutesToTime(currentRange.endMins)
+                    });
+                    currentRange = {
+                        date: item.date,
+                        startMins: item.mins,
+                        endMins: item.mins + 30
+                    };
+                }
+            });
+
+            if (currentRange) {
+                ranges.push({
+                    date: currentRange.date,
+                    start: minutesToTime(currentRange.startMins),
+                    end: minutesToTime(currentRange.endMins)
+                });
+            }
+
+            return ranges;
+        }
+
+        // Arrancar aplicación
+        init();
+    </script>
+</body>
+</html>
