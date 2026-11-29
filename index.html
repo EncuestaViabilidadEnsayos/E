@@ -207,6 +207,9 @@
                         <span id="participant-count-badge" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold rounded-full">
                             0 de 0 Participantes
                         </span>
+                        <button type="button" id="btn-enable-alerts" class="hidden px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5" title="Activar notificaciones del dispositivo">
+                            <span>Activar alertas</span>
+                        </button>
                         <button type="button" id="btn-copy-code-workspace" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5" title="Copiar código de la encuesta">
                             <span>Copiar Código</span>
                         </button>
@@ -341,17 +344,7 @@
                 </div>
             </div>
 
-            <!-- Botón de Verificación de Coincidencia -->
-            <div id="check-action-container" class="hidden text-center py-2">
-                <button type="button" id="btn-check-match" class="w-full sm:w-auto py-3.5 px-8 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl shadow-md transition-all transform hover:-translate-y-0.5 flex items-center justify-center gap-2.5 mx-auto">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                    </svg>
-                    <span>Verificar coincidencia ahora</span>
-                </button>
-            </div>
-
-            <!-- RESULTADO FINAL (Cartel Verde o Sin Coincidencia) -->
+            <!-- RESULTADO FINAL (Cartel Verde o Sin Coincidencia, visible solo cuando todos completaron) -->
             <div id="result-banner" class="hidden rounded-2xl p-6 sm:p-8 shadow-md transition-all">
                 <!-- Se llena dinámicamente -->
             </div>
@@ -404,6 +397,8 @@
         let currentUser = null;
         let unsubscribeSurvey = null;
         let unsubscribeSubmissions = null;
+        let hasNotifiedAllComplete = false;
+        let audioCtx = null;
 
         /**
          * ESTADO DE LA APLICACIÓN
@@ -447,6 +442,7 @@
             workspaceCodeLabel: document.getElementById('workspace-code-label'),
             displayDateRange: document.getElementById('display-date-range'),
             participantCountBadge: document.getElementById('participant-count-badge'),
+            btnEnableAlerts: document.getElementById('btn-enable-alerts'),
             invitedTotalLabel: document.getElementById('invited-total-label'),
             btnCopyCodeWorkspace: document.getElementById('btn-copy-code-workspace'),
             btnCopyUrlWorkspace: document.getElementById('btn-copy-url-workspace'),
@@ -465,11 +461,135 @@
             submittedSlotsSummary: document.getElementById('submitted-slots-summary'),
             waitingStatusText: document.getElementById('waiting-status-text'),
             btnNextParticipant: document.getElementById('btn-next-participant'),
-            checkActionContainer: document.getElementById('check-action-container'),
-            btnCheckMatch: document.getElementById('btn-check-match'),
             resultBanner: document.getElementById('result-banner'),
             toastContainer: document.getElementById('toast-container')
         };
+
+        /**
+         * VERIFICA SI TODOS LOS INTEGRANTES CONVOCADOS COMPLETARON LA ENCUESTA
+         */
+        function areAllParticipantsComplete() {
+            if (!Array.isArray(appState.invitedParticipants) || appState.invitedParticipants.length === 0) {
+                return false;
+            }
+            const submittedNames = new Set(appState.participants.map(p => p.name));
+            return appState.invitedParticipants.every(invitedName => submittedNames.has(invitedName));
+        }
+
+        /**
+         * SOLICITA PERMISO DE NOTIFICACIONES DEL NAVEGADOR SI ESTÁ DISPONIBLE
+         */
+        function refreshAlertButtonVisibility() {
+            if (!('Notification' in window)) {
+                DOM.btnEnableAlerts.classList.add('hidden');
+                return;
+            }
+            if (Notification.permission === 'default') {
+                DOM.btnEnableAlerts.classList.remove('hidden');
+            } else {
+                DOM.btnEnableAlerts.classList.add('hidden');
+            }
+        }
+
+        async function requestBrowserNotificationPermission() {
+            refreshAlertButtonVisibility();
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'default') {
+                try {
+                    await Notification.requestPermission();
+                } catch (err) {
+                    console.warn('No se pudo solicitar permiso de notificaciones:', err);
+                } finally {
+                    refreshAlertButtonVisibility();
+                }
+            }
+        }
+
+        /**
+         * REPRODUCE UN AVISO SONORO SUAVE CON WEB AUDIO API (SIN ARCHIVOS EXTERNOS)
+         */
+        function playCompletionChime() {
+            try {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass) return;
+
+                if (!audioCtx) {
+                    audioCtx = new AudioContextClass();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                const notes = [523.25, 659.25, 783.99]; // Do5 - Mi5 - Sol5
+                notes.forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+
+                    gain.gain.setValueAtTime(0.0001, now + idx * 0.14);
+                    gain.gain.exponentialRampToValueAtTime(0.12, now + idx * 0.14 + 0.03);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.14 + 0.45);
+
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+
+                    osc.start(now + idx * 0.14);
+                    osc.stop(now + idx * 0.14 + 0.48);
+                });
+            } catch (err) {
+                console.warn('No se pudo reproducir el sonido de aviso:', err);
+            }
+        }
+
+        /**
+         * DISPARA UNA NOTIFICACIÓN DEL SISTEMA CUANDO TODOS COMPLETAN LA VOTACIÓN
+         */
+        function triggerAllVotedNotification() {
+            showToast('¡Todos los integrantes han votado! Ya está disponible el resultado de coincidencia.', 'success');
+            playCompletionChime();
+
+            if (!('Notification' in window)) return;
+            if (Notification.permission === 'granted') {
+                try {
+                    const notification = new Notification('Viabilidad de Ensayo • ¡Todos han votado!', {
+                        body: `Ya completaron su disponibilidad los ${appState.invitedParticipants.length} participantes (${appState.surveyCode}). Revisa los horarios coincidentes.`,
+                        tag: `survey-complete-${appState.surveyCode}`,
+                        renotify: false
+                    });
+                    notification.onclick = () => {
+                        window.focus();
+                        DOM.resultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        notification.close();
+                    };
+                } catch (err) {
+                    console.warn('Error al mostrar notificación del navegador:', err);
+                }
+            }
+        }
+
+        /**
+         * SINCRONIZA LA VISIBILIDAD DEL RESULTADO FINAL SEGÚN SI TODOS COMPLETARON
+         */
+        function syncMatchResultVisibility() {
+            const allComplete = areAllParticipantsComplete();
+
+            if (allComplete) {
+                DOM.waitingStatusText.textContent = '¡Todos los participantes han completado su disponibilidad! Aquí tienes la conclusión.';
+                computeAndRenderMatch(false);
+
+                if (!hasNotifiedAllComplete) {
+                    hasNotifiedAllComplete = true;
+                    triggerAllVotedNotification();
+                }
+            } else {
+                hasNotifiedAllComplete = false;
+                DOM.resultBanner.classList.add('hidden');
+                DOM.resultBanner.innerHTML = '';
+                DOM.waitingStatusText.textContent = 'Esperando que todos los miembros terminen de ingresar su información para poder obtener una conclusión.';
+            }
+        }
 
         /**
          * AUTENTICACIÓN INICIAL ANTES DE OPERAR EN FIRESTORE
@@ -695,15 +815,6 @@
                     });
                     appState.participants = loadedParticipants;
                     renderParticipantsList();
-
-                    // Si ya respondieron todos los convocados, evaluar automáticamente la coincidencia en vivo
-                    if (appState.invitedParticipants.length > 0 && appState.participants.length >= appState.invitedParticipants.length) {
-                        DOM.waitingStatusText.textContent = "¡Todos los participantes han completado su disponibilidad! Conclusión lista abajo.";
-                        computeAndRenderMatch(false);
-                    } else if (!DOM.resultBanner.classList.contains('hidden') && appState.participants.length >= 2) {
-                        // Actualizar resultado si ya estaba abierto
-                        computeAndRenderMatch(false);
-                    }
                 }, (error) => {
                     console.error("Error en sincronización en vivo:", error);
                     showToast("Error al sincronizar cambios en tiempo real.", "error");
@@ -886,6 +997,14 @@
                 copyTextToClipboard(appState.surveyCode, 'Código de ingreso');
             });
 
+            DOM.btnEnableAlerts.addEventListener('click', async () => {
+                await requestBrowserNotificationPermission();
+                if (Notification.permission === 'granted') {
+                    playCompletionChime();
+                    showToast('Alertas activadas en este dispositivo.', 'success');
+                }
+            });
+
             DOM.btnCopyUrlWorkspace.addEventListener('click', () => {
                 copyTextToClipboard(appState.surveyUrl, 'Enlace URL');
             });
@@ -908,6 +1027,7 @@
             DOM.btnResetApp.addEventListener('click', () => {
                 if (unsubscribeSurvey) unsubscribeSurvey();
                 if (unsubscribeSubmissions) unsubscribeSubmissions();
+                hasNotifiedAllComplete = false;
                 appState.participants = [];
                 appState.currentDraftSlots = [];
                 appState.invitedParticipants = [];
@@ -934,6 +1054,8 @@
             DOM.stepSetup.classList.add('hidden');
             DOM.stepWorkspace.classList.remove('hidden');
             DOM.btnResetApp.classList.remove('hidden');
+
+            refreshAlertButtonVisibility();
 
             const daysCount = appState.datesList.length;
             DOM.workspaceCodeLabel.textContent = appState.surveyCode;
@@ -1099,10 +1221,6 @@
                         appState.participants.push({ id: sanitizeDocId(name), name, blocks: atomicBlocks });
                     }
                     renderParticipantsList();
-                    if (appState.invitedParticipants.length > 0 && appState.participants.length >= appState.invitedParticipants.length) {
-                        DOM.waitingStatusText.textContent = "¡Todos los participantes han completado su disponibilidad! Conclusión lista abajo.";
-                        computeAndRenderMatch(false);
-                    }
                 }
 
                 appState.mySubmittedName = name;
@@ -1192,12 +1310,7 @@
                 DOM.btnNextParticipant.classList.remove('hidden');
             }
 
-            // Mostrar botón de verificar cuando hay 2 o más personas cargadas
-            if (submittedCount >= 2) {
-                DOM.checkActionContainer.classList.remove('hidden');
-            } else {
-                DOM.checkActionContainer.classList.add('hidden');
-            }
+            syncMatchResultVisibility();
         }
 
         function escapeHTML(str) {
@@ -1207,25 +1320,33 @@
         }
 
         /**
-         * ALGORITMO DE INTERSECCIÓN PRIVADA
+         * ALGORITMO DE INTERSECCIÓN PRIVADA (SOLO CUANDO TODOS COMPLETARON)
          */
-        function computeAndRenderMatch(shouldScroll = true) {
-            if (appState.participants.length < 2) {
-                showToast('Se necesitan al menos 2 participantes para comparar.', 'error');
+        function computeAndRenderMatch(shouldScroll = false) {
+            if (!areAllParticipantsComplete()) {
+                DOM.resultBanner.classList.add('hidden');
+                DOM.resultBanner.innerHTML = '';
                 return;
             }
 
-            const firstBlocks = Array.from(appState.participants[0].blocks);
+            // Asegurar que tenemos el set de bloques de cada participante convocado
+            const participantMap = new Map(appState.participants.map(p => [p.name, p.blocks]));
+            const orderedSets = appState.invitedParticipants
+                .map(name => participantMap.get(name))
+                .filter(Boolean);
+
+            if (orderedSets.length < 2) {
+                return;
+            }
+
+            const firstBlocks = Array.from(orderedSets[0]);
             const commonBlocks = firstBlocks.filter(block =>
-                appState.participants.every(p => p.blocks.has(block))
+                orderedSets.every(blockSet => blockSet.has(block))
             );
 
             DOM.resultBanner.classList.remove('hidden');
 
-            const isCompleteGroup = appState.participants.length >= appState.invitedParticipants.length;
-            const groupLabel = isCompleteGroup
-                ? `los ${appState.participants.length} participantes convocados`
-                : `${appState.participants.length} de ${appState.invitedParticipants.length} participantes que ya respondieron`;
+            const groupLabel = `los ${orderedSets.length} participantes convocados`;
 
             if (commonBlocks.length === 0) {
                 DOM.resultBanner.className = 'rounded-2xl p-6 sm:p-8 shadow-sm bg-rose-50 border-2 border-rose-200 text-rose-950 transition-all';
@@ -1285,10 +1406,6 @@
                 DOM.resultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
             }
         }
-
-        DOM.btnCheckMatch.addEventListener('click', () => {
-            computeAndRenderMatch(true);
-        });
 
         function groupCommonBlocks(blocksArray) {
             const parsed = blocksArray.map(b => {
