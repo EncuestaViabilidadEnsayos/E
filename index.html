@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MatchHorario - Coincidencia Privada</title>
+    <title>Viabilidad de Ensayo - Coincidencia Privada</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <style>
@@ -36,11 +36,17 @@
                     <p class="text-xs text-slate-500">Privacidad total • Solo muestra coincidencias</p>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
+            <div class="flex items-center gap-2 sm:gap-3">
+                <button type="button" id="btn-enable-alerts" class="hidden inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-3 py-1.5 rounded-lg border border-indigo-200 transition-colors" title="Activar avisos y sonido al completar la encuesta">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                    </svg>
+                    <span>Alertas</span>
+                </button>
                 <span id="header-today-date" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200/80">
                     <!-- Fecha de hoy -->
                 </span>
-                <button id="btn-reset-app" class="hidden text-xs font-medium text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-2 rounded-lg transition-colors">
+                <button type="button" id="btn-reset-app" class="hidden text-xs font-medium text-slate-500 hover:text-rose-600 bg-slate-100 hover:bg-rose-50 px-3 py-2 rounded-lg transition-colors">
                     Nueva Encuesta
                 </button>
             </div>
@@ -145,7 +151,7 @@
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                             </svg>
-                            <span>¡Encuesta sincronizada en la nube! Comparte el enlace o código</span>
+                            <span>¡Encuesta lista! Comparte el enlace o código</span>
                         </div>
 
                         <!-- URL completa -->
@@ -189,26 +195,26 @@
 
         <!-- PASO 2: Carga Privada por Participante y Resultados en Tiempo Real -->
         <section id="step-workspace" class="hidden space-y-6">
-            
+
             <!-- Resumen del período y Participantes convocados -->
             <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                     <div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <span class="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-indigo-600">
                                 <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                                 En Vivo • Código: <span id="workspace-code-label" class="font-mono font-bold">...</span>
+                            </span>
+                            <span id="admin-role-badge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-indigo-600 text-white">
+                                Admin del grupo
                             </span>
                         </div>
                         <h2 id="display-date-range" class="text-lg font-bold text-slate-900 mt-0.5">...</h2>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <span id="participant-count-badge" class="px-3 py-1.5 bg-indigo-50 text-indigo-700 border border-indigo-100 text-xs font-bold rounded-full">
-                            0 de 0 Participantes
+                            0 de 0 completados
                         </span>
-                        <button type="button" id="btn-enable-alerts" class="hidden px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5" title="Activar notificaciones del dispositivo">
-                            <span>Activar alertas</span>
-                        </button>
                         <button type="button" id="btn-copy-code-workspace" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-full transition-colors inline-flex items-center gap-1.5" title="Copiar código de la encuesta">
                             <span>Copiar Código</span>
                         </button>
@@ -219,31 +225,51 @@
                 </div>
 
                 <!-- Lista de participantes convocados y su estado (horarios ocultos) -->
-                <div class="pt-4">
-                    <div class="flex items-center justify-between mb-3">
-                        <p class="text-xs font-semibold text-slate-600">Participantes convocados a la encuesta (<span id="invited-total-label">0</span>):</p>
-                        <span class="text-[11px] text-slate-400">Sincronización automática • Horarios ocultos</span>
+                <div class="pt-4 space-y-4">
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <p class="text-xs font-semibold text-slate-600">Participantes convocados a la encuesta (<span id="invited-total-label">0</span>):</p>
+                            <span class="text-[11px] text-slate-400">Sincronización automática • Horarios ocultos</span>
+                        </div>
+                        <div id="participants-list" class="flex flex-wrap gap-2">
+                            <!-- Se llena dinámicamente con los nombres convocados -->
+                        </div>
                     </div>
-                    <div id="participants-list" class="flex flex-wrap gap-2">
-                        <!-- Se llena dinámicamente con los nombres convocados -->
+
+                    <!-- Reclamación de rol de administrador desde otro dispositivo -->
+                    <div id="admin-claim-box" class="bg-slate-50 border border-slate-200/80 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-700">¿Eres el administrador del grupo y estás desde otro dispositivo?</p>
+                            <p class="text-[11px] text-slate-500">Confirma tu nombre de administrador para habilitar agregar participantes.</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <input type="text" id="admin-claim-name-input" placeholder="Tu nombre de admin" class="w-full sm:w-44 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" id="btn-claim-admin" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-lg transition-colors shrink-0">
+                                Soy el admin
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Panel exclusivo del Administrador para agregar participantes en marcha -->
-                    <div id="admin-add-participant-box" class="hidden mt-4 pt-4 border-t border-slate-100">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
-                            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700">
-                                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <div id="admin-add-participant-box" class="hidden bg-indigo-50/70 border border-indigo-200 rounded-xl p-4 space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label for="new-participant-name-input" class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
                                 </svg>
-                                Agregar participante (Exclusivo Administrador)
-                            </span>
-                            <span class="text-[11px] text-slate-400">Se sincroniza al instante con todo el grupo</span>
+                                <span>Gestionar participantes (Exclusivo Admin)</span>
+                            </label>
+                            <span class="text-[11px] text-indigo-700 font-medium">Usa el ícono × en cada chip para quitar • Se actualiza en vivo</span>
                         </div>
                         <div class="flex flex-col sm:flex-row gap-2">
-                        <input type="text" id="new-participant-name-input" placeholder="Nombre del nuevo participante" class="flex-grow px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
-                        <button type="button" id="btn-add-invited-participant" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition-colors shrink-0">
-                            + Agregar participante
-                        </button>
+                            <input type="text" id="new-participant-name-input" placeholder="Nombre del nuevo integrante" class="flex-grow px-3.5 py-2 bg-white border border-indigo-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                            <button type="button" id="btn-add-participant-live" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold rounded-xl transition-colors shrink-0 flex items-center justify-center gap-1.5">
+                                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                                </svg>
+                                <span>Agregar a la encuesta</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -337,7 +363,7 @@
                         <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
                     </svg>
                 </div>
-                
+
                 <div class="max-w-lg mx-auto">
                     <h3 id="submitted-user-title" class="text-lg font-bold text-slate-900">Tus horarios ingresados son los siguientes:</h3>
                     <div id="submitted-slots-summary" class="mt-4 flex flex-wrap justify-center gap-2">
@@ -361,7 +387,7 @@
                 </div>
             </div>
 
-            <!-- RESULTADO FINAL (Cartel Verde o Sin Coincidencia, visible solo cuando todos completaron) -->
+            <!-- RESULTADO FINAL (Solo se muestra cuando todos los integrantes convocados completaron su encuesta) -->
             <div id="result-banner" class="hidden rounded-2xl p-6 sm:p-8 shadow-md transition-all">
                 <!-- Se llena dinámicamente -->
             </div>
@@ -378,9 +404,9 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, onSnapshot, collection, updateDoc, arrayUnion } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Configuración de Firebase conectada a tu proyecto
+        // Configuración de Firebase conectada al proyecto
         const MANUAL_FIREBASE_CONFIG = {
             apiKey: "AIzaSyDRkTiQCFXkbp2YYojnZNWtnG9Ns0JI6ws",
             authDomain: "encuestadeviabilidaddeensayos.firebaseapp.com",
@@ -395,6 +421,7 @@
         let auth = null;
         let db = null;
         let isCloudAvailable = false;
+        let forceLocalFallback = false;
 
         try {
             let firebaseConfig = MANUAL_FIREBASE_CONFIG;
@@ -414,7 +441,7 @@
         let currentUser = null;
         let unsubscribeSurvey = null;
         let unsubscribeSubmissions = null;
-        let hasNotifiedAllComplete = false;
+        let hasNotifiedCompletionForCurrentRound = false;
         let audioCtx = null;
 
         /**
@@ -425,11 +452,11 @@
             endDate: null,
             datesList: [],
             adminName: '',
-            surveyCreatedBy: null,
-            isCurrentUserAdmin: false,
             invitedParticipants: [],
             surveyCode: '',
             surveyUrl: '',
+            surveyCreatedBy: null,
+            isCurrentUserAdmin: false,
             participants: [],
             currentDraftSlots: [],
             mySubmittedName: null,
@@ -459,17 +486,21 @@
             headerTodayDate: document.getElementById('header-today-date'),
             setupTodayBadge: document.getElementById('setup-today-badge'),
             btnResetApp: document.getElementById('btn-reset-app'),
+            btnEnableAlerts: document.getElementById('btn-enable-alerts'),
             workspaceCodeLabel: document.getElementById('workspace-code-label'),
+            adminRoleBadge: document.getElementById('admin-role-badge'),
             displayDateRange: document.getElementById('display-date-range'),
             participantCountBadge: document.getElementById('participant-count-badge'),
-            btnEnableAlerts: document.getElementById('btn-enable-alerts'),
             invitedTotalLabel: document.getElementById('invited-total-label'),
             btnCopyCodeWorkspace: document.getElementById('btn-copy-code-workspace'),
             btnCopyUrlWorkspace: document.getElementById('btn-copy-url-workspace'),
             participantsList: document.getElementById('participants-list'),
+            adminClaimBox: document.getElementById('admin-claim-box'),
+            adminClaimNameInput: document.getElementById('admin-claim-name-input'),
+            btnClaimAdmin: document.getElementById('btn-claim-admin'),
             adminAddParticipantBox: document.getElementById('admin-add-participant-box'),
             newParticipantNameInput: document.getElementById('new-participant-name-input'),
-            btnAddInvitedParticipant: document.getElementById('btn-add-invited-participant'),
+            btnAddParticipantLive: document.getElementById('btn-add-participant-live'),
             participantNameInput: document.getElementById('participant-name'),
             slotDateSelect: document.getElementById('slot-date'),
             slotStartSelect: document.getElementById('slot-start'),
@@ -489,100 +520,106 @@
         };
 
         /**
-         * VERIFICA SI TODOS LOS INTEGRANTES CONVOCADOS COMPLETARON LA ENCUESTA
-         */
-        function areAllParticipantsComplete() {
-            if (!Array.isArray(appState.invitedParticipants) || appState.invitedParticipants.length === 0) {
-                return false;
-            }
-            const submittedNames = new Set(appState.participants.map(p => p.name));
-            return appState.invitedParticipants.every(invitedName => submittedNames.has(invitedName));
-        }
-
-        /**
-         * RECONOCIMIENTO DEL ADMINISTRADOR DE LA ENCUESTA
+         * PERSISTENCIA LOCAL AUXILIAR PARA ROL DE ADMIN Y RESPALDO
          */
         function getAdminStorageKey(code) {
-            return `matchhorario_admin_${code}`;
+            return `viabilidad_ensayo_admin_${code}`;
         }
 
-        function markDeviceAsAdmin(code) {
-            try {
-                localStorage.setItem(getAdminStorageKey(code), 'true');
-            } catch (err) {}
+        function getSurveyLocalStorageKey(code) {
+            return `viabilidad_ensayo_survey_${code}`;
         }
 
-        function hasLocalAdminFlag(code) {
+        function markLocalAdminRole(code) {
             try {
-                return localStorage.getItem(getAdminStorageKey(code)) === 'true';
-            } catch (err) {
+                if (code) localStorage.setItem(getAdminStorageKey(code), '1');
+            } catch (e) {}
+        }
+
+        function hasLocalAdminRole(code) {
+            try {
+                return Boolean(code && localStorage.getItem(getAdminStorageKey(code)) === '1');
+            } catch (e) {
                 return false;
             }
         }
 
-        function evaluateAdminRole(surveyData, code) {
-            const isCreatorByUid = Boolean(
-                currentUser &&
-                surveyData &&
-                surveyData.createdBy &&
-                currentUser.uid === surveyData.createdBy
-            );
-            const isMarkedLocally = hasLocalAdminFlag(code);
-            appState.isCurrentUserAdmin = isCreatorByUid || isMarkedLocally;
-            updateAdminControlsVisibility();
+        function saveSurveyToLocalStorage(code, data) {
+            try {
+                if (code) localStorage.setItem(getSurveyLocalStorageKey(code), JSON.stringify(data));
+            } catch (e) {}
         }
 
-        function updateAdminControlsVisibility() {
-            if (!DOM.adminAddParticipantBox) return;
-            if (appState.isCurrentUserAdmin) {
-                DOM.adminAddParticipantBox.classList.remove('hidden');
-            } else {
-                DOM.adminAddParticipantBox.classList.add('hidden');
+        function loadSurveyFromLocalStorage(code) {
+            try {
+                if (!code) return null;
+                const raw = localStorage.getItem(getSurveyLocalStorageKey(code));
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
             }
         }
 
+        function isPermissionDeniedError(err) {
+            const msg = String(err?.code || err?.message || '').toLowerCase();
+            return msg.includes('permission-denied') || msg.includes('missing or insufficient permissions');
+        }
+
+        function updateAdminUI() {
+            const isAdmin = Boolean(appState.isCurrentUserAdmin);
+            DOM.adminRoleBadge?.classList.toggle('hidden', !isAdmin);
+            DOM.adminAddParticipantBox?.classList.toggle('hidden', !isAdmin);
+            DOM.adminClaimBox?.classList.toggle('hidden', isAdmin);
+        }
+
+        function evaluateAdminRole(surveyData = {}) {
+            const code = appState.surveyCode;
+            const uidMatch = Boolean(currentUser && surveyData.createdBy && currentUser.uid === surveyData.createdBy);
+            const localMatch = hasLocalAdminRole(code);
+            appState.isCurrentUserAdmin = uidMatch || localMatch;
+            if (uidMatch && code) {
+                markLocalAdminRole(code);
+            }
+            updateAdminUI();
+        }
+
         /**
-         * VERIFICA SI TODOS LOS INTEGRANTES CONVOCADOS COMPLETARON LA ENCUESTA
+         * AUTENTICACIÓN INICIAL ANTES DE OPERAR EN FIRESTORE
          */
-        function refreshAlertButtonVisibility() {
-            if (!('Notification' in window)) {
-                DOM.btnEnableAlerts.classList.add('hidden');
-                return;
-            }
-            if (Notification.permission === 'default') {
-                DOM.btnEnableAlerts.classList.remove('hidden');
-            } else {
-                DOM.btnEnableAlerts.classList.add('hidden');
-            }
-        }
-
-        async function requestBrowserNotificationPermission() {
-            refreshAlertButtonVisibility();
-            if (!('Notification' in window)) return;
-            if (Notification.permission === 'default') {
-                try {
-                    await Notification.requestPermission();
-                } catch (err) {
-                    console.warn('No se pudo solicitar permiso de notificaciones:', err);
-                } finally {
-                    refreshAlertButtonVisibility();
+        async function ensureAuthenticated() {
+            if (!isCloudAvailable || !auth || forceLocalFallback) return null;
+            if (currentUser) return currentUser;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
                 }
+                return currentUser;
+            } catch (err) {
+                if (isPermissionDeniedError(err)) {
+                    forceLocalFallback = true;
+                } else {
+                    console.warn("Autenticación no disponible:", err);
+                }
+                return null;
             }
         }
 
         /**
-         * REPRODUCE UN AVISO SONORO SUAVE CON WEB AUDIO API (SIN ARCHIVOS EXTERNOS)
+         * SONIDO Y NOTIFICACIONES DEL NAVEGADOR AL COMPLETAR TODOS LOS VOTOS
          */
         function playCompletionChime() {
             try {
                 const AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (!AudioContextClass) return;
-
                 if (!audioCtx) {
                     audioCtx = new AudioContextClass();
                 }
                 if (audioCtx.state === 'suspended') {
-                    audioCtx.resume();
+                    audioCtx.resume().catch(() => {});
                 }
 
                 const now = audioCtx.currentTime;
@@ -599,81 +636,52 @@
 
                     osc.connect(gain);
                     gain.connect(audioCtx.destination);
-
                     osc.start(now + idx * 0.14);
                     osc.stop(now + idx * 0.14 + 0.48);
                 });
             } catch (err) {
-                console.warn('No se pudo reproducir el sonido de aviso:', err);
+                // Ignorar restricciones de audio del navegador si aún no hubo interacción
             }
         }
 
-        /**
-         * DISPARA UNA NOTIFICACIÓN DEL SISTEMA CUANDO TODOS COMPLETAN LA VOTACIÓN
-         */
-        function triggerAllVotedNotification() {
-            showToast('¡Todos los integrantes han votado! Ya está disponible el resultado de coincidencia.', 'success');
+        async function requestAlertPermissions() {
             playCompletionChime();
-
-            if (!('Notification' in window)) return;
+            if (!('Notification' in window)) {
+                showToast('Sonido de alerta activado en esta pestaña.', 'info');
+                return;
+            }
             if (Notification.permission === 'granted') {
-                try {
-                    const notification = new Notification('Viabilidad de Ensayo • ¡Todos han votado!', {
-                        body: `Ya completaron su disponibilidad los ${appState.invitedParticipants.length} participantes (${appState.surveyCode}). Revisa los horarios coincidentes.`,
-                        tag: `survey-complete-${appState.surveyCode}`,
-                        renotify: false
-                    });
-                    notification.onclick = () => {
-                        window.focus();
-                        DOM.resultBanner.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                        notification.close();
-                    };
-                } catch (err) {
-                    console.warn('Error al mostrar notificación del navegador:', err);
-                }
+                showToast('Las notificaciones y el sonido de alerta ya están activos.', 'success');
+                return;
             }
-        }
-
-        /**
-         * SINCRONIZA LA VISIBILIDAD DEL RESULTADO FINAL SEGÚN SI TODOS COMPLETARON
-         */
-        function syncMatchResultVisibility() {
-            const allComplete = areAllParticipantsComplete();
-
-            if (allComplete) {
-                DOM.waitingStatusText.textContent = '¡Todos los participantes han completado su disponibilidad! Aquí tienes la conclusión.';
-                computeAndRenderMatch(false);
-
-                if (!hasNotifiedAllComplete) {
-                    hasNotifiedAllComplete = true;
-                    triggerAllVotedNotification();
-                }
-            } else {
-                hasNotifiedAllComplete = false;
-                DOM.resultBanner.classList.add('hidden');
-                DOM.resultBanner.innerHTML = '';
-                DOM.waitingStatusText.textContent = 'Esperando que todos los miembros terminen de ingresar su información para poder obtener una conclusión.';
-            }
-        }
-
-        /**
-         * AUTENTICACIÓN INICIAL ANTES DE OPERAR EN FIRESTORE
-         */
-        async function ensureAuthenticated() {
-            if (!isCloudAvailable || !auth) return null;
-            if (currentUser) return currentUser;
             try {
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
+                const perm = await Notification.requestPermission();
+                if (perm === 'granted') {
+                    showToast('¡Alertas activadas! Te avisaremos cuando voten todos.', 'success');
                 } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
+                    showToast('Sonido activo en la pestaña (notificaciones del sistema bloqueadas).', 'info');
                 }
-                return currentUser;
             } catch (err) {
-                console.error("Error de autenticación:", err);
-                return null;
+                showToast('Sonido activo en la pestaña.', 'info');
+            }
+        }
+
+        function triggerAllCompletedNotification() {
+            if (hasNotifiedCompletionForCurrentRound) return;
+            hasNotifiedCompletionForCurrentRound = true;
+
+            playCompletionChime();
+            showToast('¡Todos los integrantes completaron su encuesta! Ya está lista la conclusión.', 'success');
+
+            if ('Notification' in window && Notification.permission === 'granted') {
+                try {
+                    new Notification('Viabilidad de Ensayo', {
+                        body: `Todos los integrantes (${appState.invitedParticipants.length}) completaron su disponibilidad. Ya puedes ver el resultado.`,
+                        tag: `survey-complete-${appState.surveyCode}`
+                    });
+                } catch (err) {
+                    // Fallback silencioso en navegadores móviles restrictivos
+                }
             }
         }
 
@@ -681,6 +689,7 @@
          * FUNCIONES AUXILIARES DE FECHAS, HORAS Y NOTIFICACIONES
          */
         function showToast(message, type = 'info') {
+            if (!DOM.toastContainer) return;
             const toast = document.createElement('div');
             const colors = {
                 success: 'bg-emerald-600 text-white',
@@ -693,7 +702,7 @@
             setTimeout(() => {
                 toast.classList.add('opacity-0');
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3500);
         }
 
         function getTodayISO() {
@@ -786,12 +795,19 @@
             return `${baseUrl}?encuesta=${code}`;
         }
 
+        function escapeHTML(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
         /**
          * GENERAR INPUTS DE NOMBRES SEGÚN CANTIDAD DE PARTICIPANTES
          */
         function renderInvitedNameInputs(count) {
+            if (!DOM.invitedNamesContainer) return;
             const existingValues = Array.from(DOM.invitedNamesContainer.querySelectorAll('.invited-name-field')).map(inp => inp.value);
-            const adminName = DOM.adminNameInput.value.trim();
+            const adminName = DOM.adminNameInput ? DOM.adminNameInput.value.trim() : '';
             DOM.invitedNamesContainer.innerHTML = '';
 
             const adminWrapper = document.createElement('div');
@@ -819,97 +835,145 @@
         }
 
         /**
-         * CONECTAR Y ESCUCHAR EN TIEMPO REAL UNA ENCUESTA EN FIRESTORE
+         * EVALUAR SI TODOS HAN COMPLETADO PARA MOSTRAR EL RESULTADO FINAL
+         */
+        function syncCompletionState() {
+            const totalInvited = appState.invitedParticipants.length;
+            const invitedSet = new Set(appState.invitedParticipants.map(n => n.toLowerCase()));
+            const validSubmissions = appState.participants.filter(p => invitedSet.has(p.name.toLowerCase()));
+            const allCompleted = totalInvited >= 2 && validSubmissions.length >= totalInvited;
+
+            if (allCompleted) {
+                if (DOM.waitingStatusText) {
+                    DOM.waitingStatusText.textContent = "¡Todos los integrantes han completado su disponibilidad! Aquí tienes la conclusión:";
+                }
+                computeAndRenderMatch(validSubmissions, false);
+                triggerAllCompletedNotification();
+            } else {
+                hasNotifiedCompletionForCurrentRound = false;
+                DOM.resultBanner?.classList.add('hidden');
+                if (DOM.waitingStatusText) {
+                    const remaining = Math.max(0, totalInvited - validSubmissions.length);
+                    DOM.waitingStatusText.textContent = remaining === 1
+                        ? "Esperando que el último integrante complete su información para mostrar el resultado."
+                        : `Esperando que todos los miembros (${remaining} pendientes) terminen de ingresar su información para poder obtener una conclusión.`;
+                }
+            }
+        }
+
+        /**
+         * CONECTAR Y ESCUCHAR EN TIEMPO REAL UNA ENCUESTA EN FIRESTORE (CON RESPALDO LOCAL)
          */
         async function joinSurveyRealtime(rawCode) {
             const cleanCode = rawCode.trim().toUpperCase().replace(/^.*(?:ENCUESTA=)/, '').split('&')[0];
             if (!cleanCode) return false;
 
-            if (!isCloudAvailable || !db) {
-                if (appState.surveyCode === cleanCode && appState.invitedParticipants.length > 0) {
-                    enterWorkspace();
-                    return true;
+            hasNotifiedCompletionForCurrentRound = false;
+            const url = buildSurveyUrl(cleanCode);
+
+            if (isCloudAvailable && db && !forceLocalFallback) {
+                try {
+                    await ensureAuthenticated();
+                    const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', cleanCode);
+                    const snap = await getDoc(surveyRef);
+
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        appState.startDate = data.startDate;
+                        appState.endDate = data.endDate;
+                        appState.datesList = generateDateRangeArray(data.startDate, data.endDate);
+                        appState.adminName = data.adminName || (data.invitedParticipants && data.invitedParticipants[0]) || '';
+                        appState.invitedParticipants = data.invitedParticipants || [];
+                        appState.surveyCode = cleanCode;
+                        appState.surveyUrl = url;
+                        appState.surveyCreatedBy = data.createdBy || null;
+
+                        try {
+                            window.history.replaceState(null, '', url);
+                        } catch (err) {}
+
+                        if (unsubscribeSurvey) unsubscribeSurvey();
+                        if (unsubscribeSubmissions) unsubscribeSubmissions();
+
+                        unsubscribeSurvey = onSnapshot(surveyRef, (docSnapshot) => {
+                            if (docSnapshot.exists()) {
+                                const updated = docSnapshot.data();
+                                appState.adminName = updated.adminName || appState.adminName;
+                                appState.invitedParticipants = updated.invitedParticipants || appState.invitedParticipants;
+                                appState.surveyCreatedBy = updated.createdBy || appState.surveyCreatedBy;
+                                if (DOM.invitedTotalLabel) {
+                                    DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
+                                }
+                                evaluateAdminRole(updated);
+                                renderParticipantsList();
+                                syncCompletionState();
+                            }
+                        }, (error) => {
+                            console.warn("Error escuchando cambios de la encuesta:", error);
+                        });
+
+                        const submissionsCol = collection(db, 'artifacts', appId, 'public', 'data', `survey_${cleanCode}_submissions`);
+                        unsubscribeSubmissions = onSnapshot(submissionsCol, (querySnap) => {
+                            const loadedParticipants = [];
+                            querySnap.forEach(docSnap => {
+                                const sub = docSnap.data();
+                                if (sub && sub.name && Array.isArray(sub.blocks)) {
+                                    loadedParticipants.push({
+                                        id: docSnap.id,
+                                        name: sub.name,
+                                        blocks: new Set(sub.blocks)
+                                    });
+                                }
+                            });
+                            appState.participants = loadedParticipants;
+                            renderParticipantsList();
+                            syncCompletionState();
+                        }, (error) => {
+                            console.warn("Error en sincronización de respuestas:", error);
+                        });
+
+                        evaluateAdminRole(data);
+                        enterWorkspace();
+                        syncCompletionState();
+                        return true;
+                    }
+                } catch (cloudErr) {
+                    if (!isPermissionDeniedError(cloudErr)) {
+                        console.warn("Error al consultar encuesta en la nube:", cloudErr);
+                    }
                 }
-                showToast('La sincronización en la nube requiere configurar tus credenciales de Firebase en el HTML.', 'error');
+            }
+
+            const localData = loadSurveyFromLocalStorage(cleanCode);
+            if (!localData || !localData.startDate || !localData.endDate) {
+                showToast('No se encontró ninguna encuesta con ese código.', 'error');
                 return false;
             }
 
-            const user = await ensureAuthenticated();
-            if (!user) return false;
+            appState.startDate = localData.startDate;
+            appState.endDate = localData.endDate;
+            appState.datesList = generateDateRangeArray(localData.startDate, localData.endDate);
+            appState.adminName = localData.adminName || (localData.invitedParticipants && localData.invitedParticipants[0]) || '';
+            appState.invitedParticipants = localData.invitedParticipants || [];
+            appState.surveyCode = cleanCode;
+            appState.surveyUrl = url;
+            appState.surveyCreatedBy = localData.createdBy || null;
+            appState.participants = Array.isArray(localData.submissions)
+                ? localData.submissions.map(sub => ({
+                    id: sub.id || sanitizeDocId(sub.name),
+                    name: sub.name,
+                    blocks: new Set(sub.blocks || [])
+                }))
+                : [];
 
             try {
-                const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', cleanCode);
-                const snap = await getDoc(surveyRef);
+                window.history.replaceState(null, '', url);
+            } catch (err) {}
 
-                if (!snap.exists()) {
-                    showToast('No se encontró ninguna encuesta con ese código.', 'error');
-                    return false;
-                }
-
-                const data = snap.data();
-                const url = buildSurveyUrl(cleanCode);
-
-                appState.startDate = data.startDate;
-                appState.endDate = data.endDate;
-                appState.datesList = generateDateRangeArray(data.startDate, data.endDate);
-                appState.adminName = data.adminName || '';
-                appState.surveyCreatedBy = data.createdBy || null;
-                appState.invitedParticipants = data.invitedParticipants || [];
-                appState.surveyCode = cleanCode;
-                appState.surveyUrl = url;
-
-                evaluateAdminRole(data, cleanCode);
-
-                try {
-                    window.history.replaceState(null, '', url);
-                } catch (err) {}
-
-                // Cancelar listeners previos si los hubiera
-                if (unsubscribeSurvey) unsubscribeSurvey();
-                if (unsubscribeSubmissions) unsubscribeSubmissions();
-
-                // Escuchar en vivo cambios en la encuesta (por ejemplo, si el admin agrega participantes)
-                unsubscribeSurvey = onSnapshot(surveyRef, (docSnap) => {
-                    if (!docSnap.exists()) return;
-                    const updatedSurvey = docSnap.data();
-                    appState.adminName = updatedSurvey.adminName || appState.adminName;
-                    appState.surveyCreatedBy = updatedSurvey.createdBy || appState.surveyCreatedBy;
-                    appState.invitedParticipants = updatedSurvey.invitedParticipants || [];
-                    evaluateAdminRole(updatedSurvey, cleanCode);
-                    DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
-                    renderParticipantsList();
-                }, (error) => {
-                    console.error("Error al escuchar cambios de la encuesta:", error);
-                });
-
-                // Escuchar en vivo los envíos de todos los participantes de esta encuesta
-                const submissionsCol = collection(db, 'artifacts', appId, 'public', 'data', `survey_${cleanCode}_submissions`);
-                unsubscribeSubmissions = onSnapshot(submissionsCol, (querySnap) => {
-                    const loadedParticipants = [];
-                    querySnap.forEach(docSnap => {
-                        const sub = docSnap.data();
-                        if (sub && sub.name && Array.isArray(sub.blocks)) {
-                            loadedParticipants.push({
-                                id: docSnap.id,
-                                name: sub.name,
-                                blocks: new Set(sub.blocks)
-                            });
-                        }
-                    });
-                    appState.participants = loadedParticipants;
-                    renderParticipantsList();
-                }, (error) => {
-                    console.error("Error en sincronización en vivo:", error);
-                    showToast("Error al sincronizar cambios en tiempo real.", "error");
-                });
-
-                enterWorkspace();
-                return true;
-            } catch (err) {
-                console.error("Error al unir a encuesta:", err);
-                showToast('Error al conectar con la encuesta.', 'error');
-                return false;
-            }
+            evaluateAdminRole(localData);
+            enterWorkspace();
+            syncCompletionState();
+            return true;
         }
 
         function checkUrlForSurvey() {
@@ -926,6 +990,94 @@
             return false;
         }
 
+        async function persistInvitedParticipantsChange(updatedInvited, successMessage) {
+            hasNotifiedCompletionForCurrentRound = false;
+            let updatedInCloud = false;
+
+            if (isCloudAvailable && db && !forceLocalFallback) {
+                try {
+                    await ensureAuthenticated();
+                    const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', appState.surveyCode);
+                    await updateDoc(surveyRef, {
+                        invitedParticipants: updatedInvited
+                    });
+                    updatedInCloud = true;
+                } catch (cloudErr) {
+                    if (isPermissionDeniedError(cloudErr)) {
+                        forceLocalFallback = true;
+                    } else {
+                        throw cloudErr;
+                    }
+                }
+            }
+
+            appState.invitedParticipants = updatedInvited;
+            const existingLocal = loadSurveyFromLocalStorage(appState.surveyCode) || {};
+            saveSurveyToLocalStorage(appState.surveyCode, {
+                ...existingLocal,
+                code: appState.surveyCode,
+                adminName: appState.adminName,
+                startDate: appState.startDate,
+                endDate: appState.endDate,
+                invitedParticipants: updatedInvited,
+                createdBy: appState.surveyCreatedBy || 'local-admin',
+                submissions: appState.participants.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    blocks: Array.from(p.blocks)
+                }))
+            });
+
+            if (DOM.invitedTotalLabel) {
+                DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
+            }
+            renderParticipantsList();
+            syncCompletionState();
+
+            if (successMessage) {
+                showToast(
+                    updatedInCloud ? `${successMessage} (en vivo)` : successMessage,
+                    'success'
+                );
+            }
+        }
+
+        async function removeInvitedParticipantLive(targetName) {
+            if (!appState.isCurrentUserAdmin) {
+                showToast('Solo el administrador del grupo puede quitar participantes.', 'error');
+                return;
+            }
+
+            const adminLower = (appState.adminName || appState.invitedParticipants[0] || '').trim().toLowerCase();
+            if (targetName.trim().toLowerCase() === adminLower) {
+                showToast('No puedes quitarte a ti mismo mientras administras la encuesta.', 'error');
+                return;
+            }
+
+            if (appState.invitedParticipants.length <= 2) {
+                showToast('La encuesta necesita al menos 2 participantes para comparar.', 'error');
+                return;
+            }
+
+            const updatedInvited = appState.invitedParticipants.filter(
+                n => n.toLowerCase() !== targetName.toLowerCase()
+            );
+
+            if (updatedInvited.length === appState.invitedParticipants.length) {
+                return;
+            }
+
+            try {
+                await persistInvitedParticipantsChange(
+                    updatedInvited,
+                    `"${targetName}" fue quitado de la encuesta.`
+                );
+            } catch (err) {
+                console.error("Error al quitar participante:", err);
+                showToast('No se pudo quitar al participante. Intenta nuevamente.', 'error');
+            }
+        }
+
         /**
          * INICIALIZACIÓN Y EVENTOS DEL PASO 1
          */
@@ -933,29 +1085,35 @@
             const today = getTodayISO();
             const todayFormatted = formatDateSpanish(today, true);
 
-            DOM.headerTodayDate.innerHTML = `
-                <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                </svg>
-                <span>Hoy: ${todayFormatted}</span>
-            `;
-            DOM.setupTodayBadge.textContent = `Hoy: ${todayFormatted}`;
+            if (DOM.headerTodayDate) {
+                DOM.headerTodayDate.innerHTML = `
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    <span>Hoy: ${todayFormatted}</span>
+                `;
+            }
+            if (DOM.setupTodayBadge) {
+                DOM.setupTodayBadge.textContent = `Hoy: ${todayFormatted}`;
+            }
 
-            DOM.startDateInput.value = today;
-            DOM.startDateInput.min = today;
-            DOM.endDateInput.value = addDaysToISO(today, 6);
-            DOM.endDateInput.min = today;
+            if (DOM.startDateInput && DOM.endDateInput) {
+                DOM.startDateInput.value = today;
+                DOM.startDateInput.min = today;
+                DOM.endDateInput.value = addDaysToISO(today, 6);
+                DOM.endDateInput.min = today;
+            }
 
-            renderInvitedNameInputs(parseInt(DOM.participantsCountInput.value, 10) || 3);
+            renderInvitedNameInputs(parseInt(DOM.participantsCountInput?.value, 10) || 3);
 
-            DOM.adminNameInput.addEventListener('input', () => {
-                const adminDisplayInput = DOM.invitedNamesContainer.querySelector('input[readonly]');
+            DOM.adminNameInput?.addEventListener('input', () => {
+                const adminDisplayInput = DOM.invitedNamesContainer?.querySelector('input[readonly]');
                 if (adminDisplayInput) {
                     adminDisplayInput.value = DOM.adminNameInput.value.trim() || 'Administrador (Tú)';
                 }
             });
 
-            DOM.participantsCountInput.addEventListener('input', () => {
+            DOM.participantsCountInput?.addEventListener('input', () => {
                 let count = parseInt(DOM.participantsCountInput.value, 10);
                 if (isNaN(count) || count < 2) count = 2;
                 if (count > 30) count = 30;
@@ -971,7 +1129,7 @@
                 });
             });
 
-            DOM.startDateInput.addEventListener('change', () => {
+            DOM.startDateInput?.addEventListener('change', () => {
                 if (DOM.startDateInput.value) {
                     DOM.endDateInput.min = DOM.startDateInput.value;
                     if (DOM.endDateInput.value < DOM.startDateInput.value) {
@@ -980,8 +1138,12 @@
                 }
             });
 
-            // Envío del formulario del Administrador para crear encuesta en Firestore
-            DOM.setupForm.addEventListener('submit', async (e) => {
+            DOM.btnEnableAlerts?.addEventListener('click', () => {
+                requestAlertPermissions();
+            });
+
+            // Envío del formulario del Administrador para crear encuesta
+            DOM.setupForm?.addEventListener('submit', async (e) => {
                 e.preventDefault();
 
                 const start = DOM.startDateInput.value;
@@ -1026,6 +1188,8 @@
                 try {
                     const code = generateShortSurveyCode();
                     const url = buildSurveyUrl(code);
+                    const user = await ensureAuthenticated();
+                    const creatorUid = user?.uid || 'local-admin';
 
                     appState.startDate = start;
                     appState.endDate = end;
@@ -1034,13 +1198,15 @@
                     appState.invitedParticipants = names;
                     appState.surveyCode = code;
                     appState.surveyUrl = url;
-                    appState.isCurrentUserAdmin = true;
-                    markDeviceAsAdmin(code);
+                    appState.surveyCreatedBy = creatorUid;
+                    appState.participants = [];
 
-                    if (isCloudAvailable && db) {
-                        const user = await ensureAuthenticated();
-                        if (user) {
-                            appState.surveyCreatedBy = user.uid;
+                    markLocalAdminRole(code);
+                    appState.isCurrentUserAdmin = true;
+
+                    let savedToCloud = false;
+                    if (isCloudAvailable && db && !forceLocalFallback && user) {
+                        try {
                             const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', code);
                             await setDoc(surveyRef, {
                                 code,
@@ -1049,10 +1215,28 @@
                                 endDate: end,
                                 invitedParticipants: names,
                                 createdAt: Date.now(),
-                                createdBy: user.uid
+                                createdBy: creatorUid
                             });
+                            savedToCloud = true;
+                        } catch (cloudErr) {
+                            if (isPermissionDeniedError(cloudErr)) {
+                                forceLocalFallback = true;
+                            } else {
+                                throw cloudErr;
+                            }
                         }
                     }
+
+                    saveSurveyToLocalStorage(code, {
+                        code,
+                        adminName,
+                        startDate: start,
+                        endDate: end,
+                        invitedParticipants: names,
+                        createdAt: Date.now(),
+                        createdBy: creatorUid,
+                        submissions: []
+                    });
 
                     try {
                         window.history.replaceState(null, '', url);
@@ -1062,9 +1246,9 @@
                     DOM.surveyUrlInput.value = url;
                     DOM.generatedUrlBox.classList.remove('hidden');
                     DOM.generatedUrlBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    showToast(isCloudAvailable ? '¡Encuesta creada en tiempo real!' : 'Encuesta generada en modo local.', 'success');
+                    showToast(savedToCloud ? '¡Encuesta creada en tiempo real!' : 'Encuesta creada en este navegador.', 'success');
                 } catch (err) {
-                    console.error("Error al guardar encuesta:", err);
+                    console.error("Error al crear encuesta:", err);
                     showToast('No se pudo crear la encuesta. Intenta de nuevo.', 'error');
                 } finally {
                     DOM.btnCreateSurvey.disabled = false;
@@ -1072,94 +1256,27 @@
                 }
             });
 
-            DOM.btnCopyCode.addEventListener('click', () => {
+            DOM.btnCopyCode?.addEventListener('click', () => {
                 copyTextToClipboard(appState.surveyCode, 'Código de ingreso');
             });
 
-            DOM.btnCopyUrl.addEventListener('click', () => {
+            DOM.btnCopyUrl?.addEventListener('click', () => {
                 copyTextToClipboard(appState.surveyUrl, 'Enlace URL');
             });
 
-            DOM.btnCopyCodeWorkspace.addEventListener('click', () => {
+            DOM.btnCopyCodeWorkspace?.addEventListener('click', () => {
                 copyTextToClipboard(appState.surveyCode, 'Código de ingreso');
             });
 
-            DOM.btnEnableAlerts.addEventListener('click', async () => {
-                await requestBrowserNotificationPermission();
-                if (Notification.permission === 'granted') {
-                    playCompletionChime();
-                    showToast('Alertas activadas en este dispositivo.', 'success');
-                }
-            });
-
-            DOM.btnCopyUrlWorkspace.addEventListener('click', () => {
+            DOM.btnCopyUrlWorkspace?.addEventListener('click', () => {
                 copyTextToClipboard(appState.surveyUrl, 'Enlace URL');
             });
 
-            // Agregar participante en marcha (exclusivo para el administrador)
-            DOM.btnAddInvitedParticipant.addEventListener('click', async () => {
-                if (!appState.isCurrentUserAdmin) {
-                    showToast('Solo el administrador del grupo puede agregar participantes.', 'error');
-                    return;
-                }
-
-                const newName = DOM.newParticipantNameInput.value.trim();
-                if (!newName) {
-                    showToast('Ingresa el nombre del nuevo participante.', 'error');
-                    DOM.newParticipantNameInput.focus();
-                    return;
-                }
-
-                const alreadyExists = appState.invitedParticipants.some(
-                    existing => existing.toLowerCase() === newName.toLowerCase()
-                );
-                if (alreadyExists) {
-                    showToast('Ese participante ya está incluido en la encuesta.', 'info');
-                    return;
-                }
-
-                DOM.btnAddInvitedParticipant.disabled = true;
-                DOM.btnAddInvitedParticipant.classList.add('opacity-60');
-
-                try {
-                    if (isCloudAvailable && db && appState.surveyCode) {
-                        const user = await ensureAuthenticated();
-                        if (user) {
-                            const surveyRef = doc(db, 'artifacts', appId, 'public', 'data', 'surveys', appState.surveyCode);
-                            await updateDoc(surveyRef, {
-                                invitedParticipants: arrayUnion(newName)
-                            });
-                        }
-                    } else {
-                        appState.invitedParticipants.push(newName);
-                        DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
-                        renderParticipantsList();
-                    }
-
-                    DOM.newParticipantNameInput.value = '';
-                    showToast(`"${newName}" fue agregado a la encuesta.`, 'success');
-                } catch (err) {
-                    console.error("Error al agregar participante:", err);
-                    showToast('No se pudo agregar al participante. Verifica tu conexión o permisos.', 'error');
-                } finally {
-                    DOM.btnAddInvitedParticipant.disabled = false;
-                    DOM.btnAddInvitedParticipant.classList.remove('opacity-60');
-                }
-            });
-
-            DOM.newParticipantNameInput.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter') {
-                    e.preventDefault();
-                    DOM.btnAddInvitedParticipant.click();
-                }
-            });
-
-            DOM.btnEnterSurvey.addEventListener('click', () => {
+            DOM.btnEnterSurvey?.addEventListener('click', () => {
                 joinSurveyRealtime(appState.surveyCode);
             });
 
-            // Ingreso con código desde la pantalla inicial
-            DOM.btnJoinWithCode.addEventListener('click', () => {
+            DOM.btnJoinWithCode?.addEventListener('click', () => {
                 const code = DOM.joinCodeInput.value.trim();
                 if (!code) {
                     showToast('Ingresa el código que te envió el administrador.', 'error');
@@ -1168,26 +1285,85 @@
                 joinSurveyRealtime(code);
             });
 
+            // Reclamación de rol de administrador desde otro dispositivo
+            DOM.btnClaimAdmin?.addEventListener('click', () => {
+                const typedName = (DOM.adminClaimNameInput?.value || '').trim().toLowerCase();
+                if (!typedName) {
+                    showToast('Escribe tu nombre de administrador para confirmar.', 'error');
+                    return;
+                }
+                const expectedAdmin = (appState.adminName || appState.invitedParticipants[0] || '').trim().toLowerCase();
+                if (expectedAdmin && typedName === expectedAdmin) {
+                    markLocalAdminRole(appState.surveyCode);
+                    appState.isCurrentUserAdmin = true;
+                    updateAdminUI();
+                    showToast('¡Rol de administrador confirmado en este dispositivo!', 'success');
+                } else {
+                    showToast('El nombre no coincide con el administrador configurado en la encuesta.', 'error');
+                }
+            });
+
+            // Agregar nuevo participante en marcha (exclusivo del administrador)
+            DOM.btnAddParticipantLive?.addEventListener('click', async () => {
+                if (!appState.isCurrentUserAdmin) {
+                    showToast('Solo el administrador del grupo puede agregar participantes.', 'error');
+                    return;
+                }
+
+                const newName = (DOM.newParticipantNameInput?.value || '').trim();
+                if (!newName) {
+                    showToast('Escribe el nombre del nuevo participante.', 'error');
+                    DOM.newParticipantNameInput?.focus();
+                    return;
+                }
+
+                const alreadyExists = appState.invitedParticipants.some(n => n.toLowerCase() === newName.toLowerCase());
+                if (alreadyExists) {
+                    showToast('Ese participante ya está incluido en la encuesta.', 'info');
+                    return;
+                }
+
+                const updatedInvited = [...appState.invitedParticipants, newName];
+
+                DOM.btnAddParticipantLive.disabled = true;
+                DOM.btnAddParticipantLive.classList.add('opacity-60');
+
+                try {
+                    await persistInvitedParticipantsChange(
+                        updatedInvited,
+                        `"${newName}" agregado a la encuesta`
+                    );
+                    DOM.newParticipantNameInput.value = '';
+                } catch (err) {
+                    console.error("Error al agregar participante:", err);
+                    showToast('No se pudo agregar el participante. Intenta nuevamente.', 'error');
+                } finally {
+                    DOM.btnAddParticipantLive.disabled = false;
+                    DOM.btnAddParticipantLive.classList.remove('opacity-60');
+                }
+            });
+
             // Botón Nueva Encuesta (Reinicio)
-            DOM.btnResetApp.addEventListener('click', () => {
+            DOM.btnResetApp?.addEventListener('click', () => {
                 if (unsubscribeSurvey) unsubscribeSurvey();
                 if (unsubscribeSubmissions) unsubscribeSubmissions();
-                hasNotifiedAllComplete = false;
-                appState.adminName = '';
-                appState.surveyCreatedBy = null;
-                appState.isCurrentUserAdmin = false;
+                hasNotifiedCompletionForCurrentRound = false;
                 appState.participants = [];
                 appState.currentDraftSlots = [];
                 appState.invitedParticipants = [];
+                appState.adminName = '';
+                appState.surveyCreatedBy = null;
+                appState.isCurrentUserAdmin = false;
                 appState.mySubmittedName = null;
                 appState.mySubmittedSlots = [];
-                DOM.generatedUrlBox.classList.add('hidden');
-                DOM.resultBanner.classList.add('hidden');
-                DOM.waitingConfirmationCard.classList.add('hidden');
-                DOM.privateInputCard.classList.remove('hidden');
-                DOM.stepWorkspace.classList.add('hidden');
-                DOM.stepSetup.classList.remove('hidden');
-                DOM.btnResetApp.classList.add('hidden');
+                DOM.generatedUrlBox?.classList.add('hidden');
+                DOM.resultBanner?.classList.add('hidden');
+                DOM.waitingConfirmationCard?.classList.add('hidden');
+                DOM.privateInputCard?.classList.remove('hidden');
+                DOM.stepWorkspace?.classList.add('hidden');
+                DOM.stepSetup?.classList.remove('hidden');
+                DOM.btnResetApp?.classList.add('hidden');
+                DOM.btnEnableAlerts?.classList.add('hidden');
                 try {
                     window.history.replaceState(null, '', window.location.href.split('#')[0].split('?')[0]);
                 } catch (err) {}
@@ -1199,26 +1375,29 @@
         }
 
         function enterWorkspace() {
-            DOM.stepSetup.classList.add('hidden');
-            DOM.stepWorkspace.classList.remove('hidden');
-            DOM.btnResetApp.classList.remove('hidden');
-
-            refreshAlertButtonVisibility();
+            DOM.stepSetup?.classList.add('hidden');
+            DOM.stepWorkspace?.classList.remove('hidden');
+            DOM.btnResetApp?.classList.remove('hidden');
+            DOM.btnEnableAlerts?.classList.remove('hidden');
 
             const daysCount = appState.datesList.length;
-            DOM.workspaceCodeLabel.textContent = appState.surveyCode;
-            DOM.displayDateRange.textContent = `${formatDateSpanish(appState.startDate, true)} al ${formatDateSpanish(appState.endDate, true)} (${daysCount} ${daysCount === 1 ? 'día' : 'días'})`;
-            DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
-            updateAdminControlsVisibility();
+            if (DOM.workspaceCodeLabel) DOM.workspaceCodeLabel.textContent = appState.surveyCode;
+            if (DOM.displayDateRange) {
+                DOM.displayDateRange.textContent = `${formatDateSpanish(appState.startDate, true)} al ${formatDateSpanish(appState.endDate, true)} (${daysCount} ${daysCount === 1 ? 'día' : 'días'})`;
+            }
+            if (DOM.invitedTotalLabel) DOM.invitedTotalLabel.textContent = appState.invitedParticipants.length;
 
-            DOM.slotDateSelect.innerHTML = '';
-            appState.datesList.forEach(dateISO => {
-                const option = document.createElement('option');
-                option.value = dateISO;
-                option.textContent = formatDateSpanish(dateISO, false);
-                DOM.slotDateSelect.appendChild(option);
-            });
+            if (DOM.slotDateSelect) {
+                DOM.slotDateSelect.innerHTML = '';
+                appState.datesList.forEach(dateISO => {
+                    const option = document.createElement('option');
+                    option.value = dateISO;
+                    option.textContent = formatDateSpanish(dateISO, false);
+                    DOM.slotDateSelect.appendChild(option);
+                });
+            }
 
+            updateAdminUI();
             renderDraftSlots();
             renderParticipantsList();
         }
@@ -1227,6 +1406,7 @@
          * LLENAR SELECTORES DE HORA (Intervalos de 30 min)
          */
         function populateTimeSelects() {
+            if (!DOM.slotStartSelect || !DOM.slotEndSelect) return;
             DOM.slotStartSelect.innerHTML = '';
             DOM.slotEndSelect.innerHTML = '';
 
@@ -1252,42 +1432,38 @@
         /**
          * GESTIÓN DE HORARIOS BORRADOR DEL PARTICIPANTE ACTUAL
          */
-        if (DOM.btnAddSlot) {
-            DOM.btnAddSlot.addEventListener('click', () => {
-                const date = DOM.slotDateSelect.value;
-                const start = DOM.slotStartSelect.value;
-                const end = DOM.slotEndSelect.value;
+        DOM.btnAddSlot?.addEventListener('click', () => {
+            const date = DOM.slotDateSelect.value;
+            const start = DOM.slotStartSelect.value;
+            const end = DOM.slotEndSelect.value;
 
-                const startMins = timeToMinutes(start);
-                const endMins = timeToMinutes(end);
+            const startMins = timeToMinutes(start);
+            const endMins = timeToMinutes(end);
 
-                if (endMins <= startMins) {
-                    showToast('La hora de fin debe ser posterior a la hora de inicio.', 'error');
-                    return;
-                }
+            if (endMins <= startMins) {
+                showToast('La hora de fin debe ser posterior a la hora de inicio.', 'error');
+                return;
+            }
 
-                const exists = appState.currentDraftSlots.some(s => s.date === date && s.start === start && s.end === end);
-                if (exists) {
-                    showToast('Ese bloque horario ya está agregado.', 'info');
-                    return;
-                }
+            const exists = appState.currentDraftSlots.some(s => s.date === date && s.start === start && s.end === end);
+            if (exists) {
+                showToast('Ese bloque horario ya está agregado.', 'info');
+                return;
+            }
 
-                appState.currentDraftSlots.push({ date, start, end });
-                appState.currentDraftSlots.sort((a, b) => {
-                    if (a.date !== b.date) return a.date.localeCompare(b.date);
-                    return timeToMinutes(a.start) - timeToMinutes(b.start);
-                });
-
-                renderDraftSlots();
+            appState.currentDraftSlots.push({ date, start, end });
+            appState.currentDraftSlots.sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return timeToMinutes(a.start) - timeToMinutes(b.start);
             });
-        }
 
-        if (DOM.btnClearCurrentSlots) {
-            DOM.btnClearCurrentSlots.addEventListener('click', () => {
-                appState.currentDraftSlots = [];
-                renderDraftSlots();
-            });
-        }
+            renderDraftSlots();
+        });
+
+        DOM.btnClearCurrentSlots?.addEventListener('click', () => {
+            appState.currentDraftSlots = [];
+            renderDraftSlots();
+        });
 
         function renderDraftSlots() {
             if (!DOM.currentSlotsList) return;
@@ -1325,106 +1501,9 @@
         }
 
         /**
-         * ENVIAR DISPONIBILIDAD DEL PARTICIPANTE A FIRESTORE EN TIEMPO REAL
+         * ENVIAR DISPONIBILIDAD DEL PARTICIPANTE
          */
-        if (DOM.btnSaveParticipant) {
-            DOM.btnSaveParticipant.addEventListener('click', async () => {
-                const name = DOM.participantNameInput?.value;
-
-                if (!name) {
-                    showToast('Selecciona tu nombre de la lista de convocados.', 'error');
-                    return;
-                }
-
-                if (appState.currentDraftSlots.length === 0) {
-                    showToast('Agrega al menos un bloque horario antes de enviar.', 'error');
-                    return;
-                }
-
-                DOM.btnSaveParticipant.disabled = true;
-                DOM.btnSaveParticipant.classList.add('opacity-60');
-
-                try {
-                    // Convertir rangos horarios a bloques atómicos de 30 minutos
-                    const atomicBlocks = new Set();
-                    appState.currentDraftSlots.forEach(slot => {
-                        const startM = timeToMinutes(slot.start);
-                        const endM = timeToMinutes(slot.end);
-                        for (let m = startM; m < endM; m += 30) {
-                            atomicBlocks.add(`${slot.date}|${m}`);
-                        }
-                    });
-
-                    if (isCloudAvailable && db) {
-                        const user = await ensureAuthenticated();
-                        if (user) {
-                            const docId = sanitizeDocId(name);
-                            const subRef = doc(db, 'artifacts', appId, 'public', 'data', `survey_${appState.surveyCode}_submissions`, docId);
-                            await setDoc(subRef, {
-                                name: name,
-                                blocks: Array.from(atomicBlocks),
-                                submittedAt: Date.now(),
-                                uid: user.uid
-                            });
-                        }
-                    } else {
-                        // Fallback en memoria si se abre localmente sin servidor Firebase
-                        const existingIdx = appState.participants.findIndex(p => p.name === name);
-                        if (existingIdx >= 0) {
-                            appState.participants[existingIdx].blocks = atomicBlocks;
-                        } else {
-                            appState.participants.push({ id: sanitizeDocId(name), name, blocks: atomicBlocks });
-                        }
-                        renderParticipantsList();
-                    }
-
-                    appState.mySubmittedName = name;
-                    appState.mySubmittedSlots = [...appState.currentDraftSlots];
-
-                    // Mostrar pantalla de confirmación con los horarios recién ingresados
-                    if (DOM.submittedUserTitle) {
-                        DOM.submittedUserTitle.textContent = `${name}, tus horarios ingresados son los siguientes:`;
-                    }
-                    if (DOM.submittedSlotsSummary) {
-                        DOM.submittedSlotsSummary.innerHTML = appState.mySubmittedSlots.map(slot => `
-                            <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-semibold">
-                                <span>${formatDateSpanish(slot.date)}</span>
-                                <span class="text-indigo-400">•</span>
-                                <span>${slot.start} a ${slot.end} hs</span>
-                            </div>
-                        `).join('');
-                    }
-
-                    appState.currentDraftSlots = [];
-                    renderDraftSlots();
-
-                    DOM.privateInputCard?.classList.add('hidden');
-                    DOM.waitingConfirmationCard?.classList.remove('hidden');
-
-                    showToast(`Disponibilidad de "${name}" sincronizada en vivo.`, 'success');
-                } catch (err) {
-                    console.error("Error al enviar disponibilidad:", err);
-                    showToast('Error al enviar tu disponibilidad. Intenta nuevamente.', 'error');
-                } finally {
-                    DOM.btnSaveParticipant.disabled = false;
-                    DOM.btnSaveParticipant.classList.remove('opacity-60');
-                }
-            });
-        }
-
-        // Pasar al formulario limpio para cargar otro miembro desde el mismo dispositivo si se desea
-        if (DOM.btnNextParticipant) {
-            DOM.btnNextParticipant.addEventListener('click', () => {
-                DOM.waitingConfirmationCard?.classList.add('hidden');
-                DOM.privateInputCard?.classList.remove('hidden');
-                DOM.participantNameInput?.focus();
-            });
-        }
-
-        /**
-         * ENVIAR DISPONIBILIDAD DEL PARTICIPANTE A FIRESTORE EN TIEMPO REAL
-         */
-        DOM.btnSaveParticipant.addEventListener('click', async () => {
+        DOM.btnSaveParticipant?.addEventListener('click', async () => {
             const name = DOM.participantNameInput.value;
 
             if (!name) {
@@ -1441,7 +1520,6 @@
             DOM.btnSaveParticipant.classList.add('opacity-60');
 
             try {
-                // Convertir rangos horarios a bloques atómicos de 30 minutos
                 const atomicBlocks = new Set();
                 appState.currentDraftSlots.forEach(slot => {
                     const startM = timeToMinutes(slot.start);
@@ -1451,49 +1529,79 @@
                     }
                 });
 
-                if (isCloudAvailable && db) {
-                    const user = await ensureAuthenticated();
-                    if (user) {
-                        const docId = sanitizeDocId(name);
-                        const subRef = doc(db, 'artifacts', appId, 'public', 'data', `survey_${appState.surveyCode}_submissions`, docId);
-                        await setDoc(subRef, {
-                            name: name,
-                            blocks: Array.from(atomicBlocks),
-                            submittedAt: Date.now(),
-                            uid: user.uid
-                        });
+                let savedToCloud = false;
+                if (isCloudAvailable && db && !forceLocalFallback) {
+                    try {
+                        const user = await ensureAuthenticated();
+                        if (user) {
+                            const docId = sanitizeDocId(name);
+                            const subRef = doc(db, 'artifacts', appId, 'public', 'data', `survey_${appState.surveyCode}_submissions`, docId);
+                            await setDoc(subRef, {
+                                name: name,
+                                blocks: Array.from(atomicBlocks),
+                                submittedAt: Date.now(),
+                                uid: user.uid
+                            });
+                            savedToCloud = true;
+                        }
+                    } catch (cloudErr) {
+                        if (isPermissionDeniedError(cloudErr)) {
+                            forceLocalFallback = true;
+                        } else {
+                            throw cloudErr;
+                        }
                     }
-                } else {
-                    // Fallback en memoria si se abre localmente sin servidor Firebase
-                    const existingIdx = appState.participants.findIndex(p => p.name === name);
+                }
+
+                if (!savedToCloud) {
+                    const existingIdx = appState.participants.findIndex(p => p.name.toLowerCase() === name.toLowerCase());
                     if (existingIdx >= 0) {
                         appState.participants[existingIdx].blocks = atomicBlocks;
                     } else {
                         appState.participants.push({ id: sanitizeDocId(name), name, blocks: atomicBlocks });
                     }
+                    const existingLocal = loadSurveyFromLocalStorage(appState.surveyCode) || {};
+                    saveSurveyToLocalStorage(appState.surveyCode, {
+                        ...existingLocal,
+                        code: appState.surveyCode,
+                        adminName: appState.adminName,
+                        startDate: appState.startDate,
+                        endDate: appState.endDate,
+                        invitedParticipants: appState.invitedParticipants,
+                        createdBy: appState.surveyCreatedBy || 'local-admin',
+                        submissions: appState.participants.map(p => ({
+                            id: p.id,
+                            name: p.name,
+                            blocks: Array.from(p.blocks)
+                        }))
+                    });
                     renderParticipantsList();
+                    syncCompletionState();
                 }
 
                 appState.mySubmittedName = name;
                 appState.mySubmittedSlots = [...appState.currentDraftSlots];
 
-                // Mostrar pantalla de confirmación con los horarios recién ingresados
-                DOM.submittedUserTitle.textContent = `${name}, tus horarios ingresados son los siguientes:`;
-                DOM.submittedSlotsSummary.innerHTML = appState.mySubmittedSlots.map(slot => `
-                    <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-semibold">
-                        <span>${formatDateSpanish(slot.date)}</span>
-                        <span class="text-indigo-400">•</span>
-                        <span>${slot.start} a ${slot.end} hs</span>
-                    </div>
-                `).join('');
+                if (DOM.submittedUserTitle) {
+                    DOM.submittedUserTitle.textContent = `${name}, tus horarios ingresados son los siguientes:`;
+                }
+                if (DOM.submittedSlotsSummary) {
+                    DOM.submittedSlotsSummary.innerHTML = appState.mySubmittedSlots.map(slot => `
+                        <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-semibold">
+                            <span>${formatDateSpanish(slot.date)}</span>
+                            <span class="text-indigo-400">•</span>
+                            <span>${slot.start} a ${slot.end} hs</span>
+                        </div>
+                    `).join('');
+                }
 
                 appState.currentDraftSlots = [];
                 renderDraftSlots();
 
-                DOM.privateInputCard.classList.add('hidden');
-                DOM.waitingConfirmationCard.classList.remove('hidden');
+                DOM.privateInputCard?.classList.add('hidden');
+                DOM.waitingConfirmationCard?.classList.remove('hidden');
 
-                showToast(`Disponibilidad de "${name}" sincronizada en vivo.`, 'success');
+                showToast(savedToCloud ? `Disponibilidad de "${name}" sincronizada en vivo.` : `Disponibilidad de "${name}" guardada.`, 'success');
             } catch (err) {
                 console.error("Error al enviar disponibilidad:", err);
                 showToast('Error al enviar tu disponibilidad. Intenta nuevamente.', 'error');
@@ -1504,100 +1612,112 @@
         });
 
         // Pasar al formulario limpio para cargar otro miembro desde el mismo dispositivo si se desea
-        DOM.btnNextParticipant.addEventListener('click', () => {
-            DOM.waitingConfirmationCard.classList.add('hidden');
-            DOM.privateInputCard.classList.remove('hidden');
-            DOM.participantNameInput.focus();
+        DOM.btnNextParticipant?.addEventListener('click', () => {
+            DOM.waitingConfirmationCard?.classList.add('hidden');
+            DOM.privateInputCard?.classList.remove('hidden');
+            DOM.participantNameInput?.focus();
         });
 
         function renderParticipantsList() {
-            const submittedCount = appState.participants.length;
+            const invitedSetLower = new Set(appState.invitedParticipants.map(n => n.toLowerCase()));
+            const validSubmissions = appState.participants.filter(p => invitedSetLower.has(p.name.toLowerCase()));
+            const submittedCount = validSubmissions.length;
             const totalInvited = appState.invitedParticipants.length;
-            const submittedNames = new Set(appState.participants.map(p => p.name));
+            const submittedNamesLower = new Set(validSubmissions.map(p => p.name.toLowerCase()));
 
-            DOM.participantCountBadge.textContent = `${submittedCount} de ${totalInvited} completados`;
-
-            // Renderizar chips de todos los participantes convocados (completados vs pendientes)
-            DOM.participantsList.innerHTML = '';
-            appState.invitedParticipants.forEach(invitedName => {
-                const isDone = submittedNames.has(invitedName);
-                const chip = document.createElement('div');
-                if (isDone) {
-                    chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-semibold';
-                    chip.innerHTML = `
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
-                            <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
-                        </svg>
-                        <span>${escapeHTML(invitedName)}</span>
-                        <span class="text-[10px] font-medium text-emerald-700 bg-white px-1.5 py-0.5 rounded border border-emerald-200">Enviado (Oculto)</span>
-                    `;
-                } else {
-                    chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium';
-                    chip.innerHTML = `
-                        <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                        <span>${escapeHTML(invitedName)}</span>
-                        <span class="text-[10px] text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">Pendiente</span>
-                    `;
-                }
-                DOM.participantsList.appendChild(chip);
-            });
-
-            // Actualizar el selector con los participantes que aún faltan por cargar
-            DOM.participantNameInput.innerHTML = '';
-            const pendingNames = appState.invitedParticipants.filter(n => !submittedNames.has(n));
-            if (pendingNames.length === 0) {
-                const opt = document.createElement('option');
-                opt.value = '';
-                opt.textContent = 'Todos los convocados han respondido';
-                DOM.participantNameInput.appendChild(opt);
-                DOM.btnNextParticipant.classList.add('hidden');
-            } else {
-                pendingNames.forEach(name => {
-                    const opt = document.createElement('option');
-                    opt.value = name;
-                    opt.textContent = name;
-                    DOM.participantNameInput.appendChild(opt);
-                });
-                DOM.btnNextParticipant.classList.remove('hidden');
+            if (DOM.participantCountBadge) {
+                DOM.participantCountBadge.textContent = `${submittedCount} de ${totalInvited} completados`;
             }
 
-            syncMatchResultVisibility();
-        }
+            if (DOM.participantsList) {
+                DOM.participantsList.innerHTML = '';
+                const adminLower = (appState.adminName || appState.invitedParticipants[0] || '').trim().toLowerCase();
 
-        function escapeHTML(str) {
-            const div = document.createElement('div');
-            div.textContent = str;
-            return div.innerHTML;
+                appState.invitedParticipants.forEach(invitedName => {
+                    const isDone = submittedNamesLower.has(invitedName.toLowerCase());
+                    const canBeRemoved = Boolean(
+                        appState.isCurrentUserAdmin &&
+                        invitedName.trim().toLowerCase() !== adminLower &&
+                        appState.invitedParticipants.length > 2
+                    );
+                    const removeBtnHTML = canBeRemoved
+                        ? `<button type="button" data-remove-name="${escapeHTML(invitedName)}" class="remove-invited-btn ml-0.5 text-slate-400 hover:text-rose-600 focus:outline-none transition-colors" title="Quitar a ${escapeHTML(invitedName)}" aria-label="Quitar a ${escapeHTML(invitedName)}">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" />
+                            </svg>
+                        </button>`
+                        : '';
+
+                    const chip = document.createElement('div');
+                    if (isDone) {
+                        chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-xl text-xs font-semibold';
+                        chip.innerHTML = `
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5 text-emerald-600" viewBox="0 0 20 20" fill="currentColor">
+                                <path fill-rule="evenodd" d="M5 9V7a5 5 0 0110 0v2a2 2 0 012 2v5a2 2 0 01-2 2H5a2 2 0 01-2-2v-5a2 2 0 012-2zm8-2v2H7V7a3 3 0 016 0z" clip-rule="evenodd" />
+                            </svg>
+                            <span>${escapeHTML(invitedName)}</span>
+                            <span class="text-[10px] font-medium text-emerald-700 bg-white px-1.5 py-0.5 rounded border border-emerald-200">Enviado (Oculto)</span>
+                            ${removeBtnHTML}
+                        `;
+                    } else {
+                        chip.className = 'inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 border border-slate-200 text-slate-600 rounded-xl text-xs font-medium';
+                        chip.innerHTML = `
+                            <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                            <span>${escapeHTML(invitedName)}</span>
+                            <span class="text-[10px] text-slate-400 bg-white px-1.5 py-0.5 rounded border border-slate-200">Pendiente</span>
+                            ${removeBtnHTML}
+                        `;
+                    }
+                    DOM.participantsList.appendChild(chip);
+                });
+
+                DOM.participantsList.querySelectorAll('.remove-invited-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const targetName = btn.getAttribute('data-remove-name');
+                        if (targetName) {
+                            removeInvitedParticipantLive(targetName);
+                        }
+                    });
+                });
+            }
+
+            if (DOM.participantNameInput) {
+                DOM.participantNameInput.innerHTML = '';
+                const pendingNames = appState.invitedParticipants.filter(n => !submittedNamesLower.has(n.toLowerCase()));
+                if (pendingNames.length === 0) {
+                    const opt = document.createElement('option');
+                    opt.value = '';
+                    opt.textContent = 'Todos los convocados han respondido';
+                    DOM.participantNameInput.appendChild(opt);
+                    DOM.btnNextParticipant?.classList.add('hidden');
+                } else {
+                    pendingNames.forEach(name => {
+                        const opt = document.createElement('option');
+                        opt.value = name;
+                        opt.textContent = name;
+                        DOM.participantNameInput.appendChild(opt);
+                    });
+                    DOM.btnNextParticipant?.classList.remove('hidden');
+                }
+            }
         }
 
         /**
-         * ALGORITMO DE INTERSECCIÓN PRIVADA (SOLO CUANDO TODOS COMPLETARON)
+         * ALGORITMO DE INTERSECCIÓN PRIVADA (SOLO SE EJECUTA CUANDO TODOS COMPLETARON)
          */
-        function computeAndRenderMatch(shouldScroll = false) {
-            if (!areAllParticipantsComplete()) {
-                DOM.resultBanner.classList.add('hidden');
-                DOM.resultBanner.innerHTML = '';
+        function computeAndRenderMatch(participantsList, shouldScroll = false) {
+            if (!DOM.resultBanner || !Array.isArray(participantsList) || participantsList.length < 2) {
                 return;
             }
 
-            // Asegurar que tenemos el set de bloques de cada participante convocado
-            const participantMap = new Map(appState.participants.map(p => [p.name, p.blocks]));
-            const orderedSets = appState.invitedParticipants
-                .map(name => participantMap.get(name))
-                .filter(Boolean);
-
-            if (orderedSets.length < 2) {
-                return;
-            }
-
-            const firstBlocks = Array.from(orderedSets[0]);
+            const firstBlocks = Array.from(participantsList[0].blocks);
             const commonBlocks = firstBlocks.filter(block =>
-                orderedSets.every(blockSet => blockSet.has(block))
+                participantsList.every(p => p.blocks.has(block))
             );
 
             DOM.resultBanner.classList.remove('hidden');
 
-            const groupLabel = `los ${orderedSets.length} participantes convocados`;
+            const groupLabel = `los ${participantsList.length} participantes convocados`;
 
             if (commonBlocks.length === 0) {
                 DOM.resultBanner.className = 'rounded-2xl p-6 sm:p-8 shadow-sm bg-rose-50 border-2 border-rose-200 text-rose-950 transition-all';
@@ -1611,7 +1731,7 @@
                         <div>
                             <h3 class="text-xl font-bold text-rose-900">No hay coincidencia en este período</h3>
                             <p class="text-sm text-rose-700 mt-1 leading-relaxed">
-                                Entre <strong>${groupLabel}</strong> no existe ningún día y horario en común dentro del rango seleccionado. Los horarios individuales permanecen ocultos.
+                                Todos completaron su encuesta, pero entre <strong>${groupLabel}</strong> no existe ningún día y horario en común dentro del rango seleccionado. Los horarios individuales permanecen ocultos.
                             </p>
                         </div>
                     </div>
@@ -1619,7 +1739,7 @@
             } else {
                 const groupedMatches = groupCommonBlocks(commonBlocks);
 
-                let matchesHTML = groupedMatches.map(m => `
+                const matchesHTML = groupedMatches.map(m => `
                     <div class="bg-white/90 backdrop-blur-sm border border-emerald-300 rounded-xl px-4 py-3 flex items-center justify-between shadow-sm">
                         <div class="flex items-center gap-2.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
@@ -1643,7 +1763,7 @@
                             <span class="inline-block px-2.5 py-0.5 bg-emerald-700/80 text-emerald-100 text-xs font-semibold rounded-md mb-1">¡Coincidencia Encontrada!</span>
                             <h3 class="text-2xl font-bold text-white">¡Pueden encontrarse!</h3>
                             <p class="text-sm text-emerald-100 mt-1">
-                                Coinciden <strong>${groupLabel}</strong> en los siguientes horarios (el resto de sus agendas sigue siendo privado):
+                                Todos completaron su encuesta. Coinciden <strong>${groupLabel}</strong> en los siguientes horarios (el resto de sus agendas sigue siendo privado):
                             </p>
                         </div>
                     </div>
