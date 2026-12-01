@@ -298,7 +298,7 @@
 
             <!-- Área de Carga Privada de un Nuevo Participante -->
             <div id="private-input-card" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-                <div class="flex items-center justify-between mb-4">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                     <div>
                         <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
                             <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
@@ -306,6 +306,13 @@
                         </h3>
                         <p class="text-xs text-slate-500 mt-0.5">Selecciona tu nombre de la lista de convocados y marca tus momentos libres.</p>
                     </div>
+                    <!-- Acceso directo para volver a editar si este dispositivo ya había enviado horarios -->
+                    <button type="button" id="btn-back-to-my-submission" class="hidden self-start sm:self-auto px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded-xl text-xs font-semibold transition-colors inline-flex items-center gap-1.5">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                        </svg>
+                        <span id="btn-back-to-my-submission-label">Ver / modificar mis horarios</span>
+                    </button>
                 </div>
 
                 <div class="space-y-5">
@@ -539,7 +546,7 @@
             newParticipantNameInput: document.getElementById('new-participant-name-input'),
             btnAddParticipantLive: document.getElementById('btn-add-participant-live'),
             btnRequestDeleteSurvey: document.getElementById('btn-request-delete-survey'),
-            adminConfirmDeleteBox: document.getElementById('admin-confirm-delete-box'),
+            adminConfirmDeleteBox: document.getElementById('admin-confirm-delete-survey'),
             btnConfirmDeleteSurvey: document.getElementById('btn-confirm-delete-survey'),
             btnCancelDeleteSurvey: document.getElementById('btn-cancel-delete-survey'),
             participantNameInput: document.getElementById('participant-name'),
@@ -554,6 +561,8 @@
             currentSlotsList: document.getElementById('current-slots-list'),
             btnSaveParticipant: document.getElementById('btn-save-participant'),
             privateInputCard: document.getElementById('private-input-card'),
+            btnBackToMySubmission: document.getElementById('btn-back-to-my-submission'),
+            btnBackToMySubmissionLabel: document.getElementById('btn-back-to-my-submission-label'),
             waitingConfirmationCard: document.getElementById('waiting-confirmation-card'),
             submittedUserTitle: document.getElementById('submitted-user-title'),
             submittedSlotsSummary: document.getElementById('submitted-slots-summary'),
@@ -565,7 +574,7 @@
         };
 
         /**
-         * PERSISTENCIA LOCAL AUXILIAR PARA ROL DE ADMIN Y RESPALDO
+         * PERSISTENCIA LOCAL PARA ROL DE ADMIN, SESIÓN DEL PARTICIPANTE Y RESPALDO
          */
         function getAdminStorageKey(code) {
             return `viabilidad_ensayo_admin_${code}`;
@@ -573,6 +582,36 @@
 
         function getSurveyLocalStorageKey(code) {
             return `viabilidad_ensayo_survey_${code}`;
+        }
+
+        function getMySubmissionStorageKey(code) {
+            return `viabilidad_ensayo_my_submission_${code}`;
+        }
+
+        function saveMyLocalSubmission(code, name, slots) {
+            try {
+                if (!code || !name) return;
+                localStorage.setItem(getMySubmissionStorageKey(code), JSON.stringify({
+                    name,
+                    slots
+                }));
+            } catch (e) {}
+        }
+
+        function loadMyLocalSubmission(code) {
+            try {
+                if (!code) return null;
+                const raw = localStorage.getItem(getMySubmissionStorageKey(code));
+                return raw ? JSON.parse(raw) : null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function clearMyLocalSubmission(code) {
+            try {
+                if (code) localStorage.removeItem(getMySubmissionStorageKey(code));
+            } catch (e) {}
         }
 
         function markLocalAdminRole(code) {
@@ -612,6 +651,7 @@
             try {
                 if (code) localStorage.removeItem(getAdminStorageKey(code));
             } catch (e) {}
+            clearMyLocalSubmission(code);
         }
 
         function resetToSetupScreen() {
@@ -642,6 +682,7 @@
             DOM.generatedUrlBox?.classList.add('hidden');
             DOM.resultBanner?.classList.add('hidden');
             DOM.waitingConfirmationCard?.classList.add('hidden');
+            DOM.btnBackToMySubmission?.classList.add('hidden');
             DOM.privateInputCard?.classList.remove('hidden');
             DOM.stepWorkspace?.classList.add('hidden');
             DOM.stepSetup?.classList.remove('hidden');
@@ -939,6 +980,141 @@
             return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
         }
 
+        /**
+         * RECONSTRUYE RANGOS HORARIOS LEGIBLES A PARTIR DE BLOQUES ATÓMICOS DE 30 MINUTOS
+         */
+        function blocksSetToSlotsArray(blocksIterable) {
+            const parsed = Array.from(blocksIterable).map(b => {
+                const [date, minsStr] = b.split('|');
+                return { date, mins: parseInt(minsStr, 10) };
+            }).filter(item => item.date && !isNaN(item.mins)).sort((a, b) => {
+                if (a.date !== b.date) return a.date.localeCompare(b.date);
+                return a.mins - b.mins;
+            });
+
+            const slots = [];
+            let current = null;
+
+            parsed.forEach(item => {
+                if (!current) {
+                    current = { date: item.date, startMins: item.mins, endMins: item.mins + 30 };
+                } else if (current.date === item.date && current.endMins === item.mins) {
+                    current.endMins += 30;
+                } else {
+                    slots.push({
+                        date: current.date,
+                        start: minutesToTime(current.startMins),
+                        end: minutesToTime(current.endMins)
+                    });
+                    current = { date: item.date, startMins: item.mins, endMins: item.mins + 30 };
+                }
+            });
+
+            if (current) {
+                slots.push({
+                    date: current.date,
+                    start: minutesToTime(current.startMins),
+                    end: minutesToTime(current.endMins)
+                });
+            }
+
+            return slots;
+        }
+
+        /**
+         * MUESTRA LA TARJETA DE CONFIRMACIÓN DEL PARTICIPANTE CON EL BOTÓN "MODIFICAR HORARIOS"
+         */
+        function showWaitingConfirmationView(name, slots) {
+            if (!name || !Array.isArray(slots)) return;
+
+            if (DOM.submittedUserTitle) {
+                DOM.submittedUserTitle.textContent = `${name}, tus horarios ingresados son los siguientes:`;
+            }
+            if (DOM.submittedSlotsSummary) {
+                DOM.submittedSlotsSummary.innerHTML = slots.map(slot => `
+                    <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-semibold">
+                        <span>${formatDateSpanish(slot.date)}</span>
+                        <span class="text-indigo-400">•</span>
+                        <span>${slot.start} a ${slot.end} hs</span>
+                    </div>
+                `).join('');
+            }
+
+            DOM.privateInputCard?.classList.add('hidden');
+            DOM.waitingConfirmationCard?.classList.remove('hidden');
+            updateBackToMySubmissionButton();
+        }
+
+        function updateBackToMySubmissionButton() {
+            if (!DOM.btnBackToMySubmission || !DOM.btnBackToMySubmissionLabel) return;
+            if (appState.mySubmittedName && Array.isArray(appState.mySubmittedSlots) && appState.mySubmittedSlots.length > 0) {
+                DOM.btnBackToMySubmissionLabel.textContent = `Modificar horarios de ${appState.mySubmittedName}`;
+                DOM.btnBackToMySubmission.classList.remove('hidden');
+            } else {
+                DOM.btnBackToMySubmission.classList.add('hidden');
+            }
+        }
+
+        /**
+         * RESTAURA AUTOMÁTICAMENTE LA SESIÓN DEL PARTICIPANTE SI RECARGA O VUELVE OTRO DÍA
+         */
+        function restoreSavedParticipantSessionIfAny(forceShowConfirmation = false) {
+            if (!appState.surveyCode) return;
+
+            // 1. Verificar si ya hay sesión guardada en este navegador para esta encuesta
+            let saved = loadMyLocalSubmission(appState.surveyCode);
+
+            // 2. Si no la tenía guardada pero en la nube existe un envío creado con el UID actual de este dispositivo, recuperarlo
+            if (!saved && currentUser) {
+                const cloudMine = appState.participants.find(p => p.uid && p.uid === currentUser.uid);
+                if (cloudMine) {
+                    const reconstructedSlots = blocksSetToSlotsArray(cloudMine.blocks);
+                    if (reconstructedSlots.length > 0) {
+                        saved = { name: cloudMine.name, slots: reconstructedSlots };
+                        saveMyLocalSubmission(appState.surveyCode, cloudMine.name, reconstructedSlots);
+                    }
+                }
+            }
+
+            if (!saved || !saved.name) {
+                updateBackToMySubmissionButton();
+                return;
+            }
+
+            // Verificar que el participante siga existiendo y tenga su envío vigente
+            const stillInvited = appState.invitedParticipants.some(
+                n => n.toLowerCase() === saved.name.toLowerCase()
+            );
+            if (!stillInvited) {
+                clearMyLocalSubmission(appState.surveyCode);
+                appState.mySubmittedName = null;
+                appState.mySubmittedSlots = [];
+                updateBackToMySubmissionButton();
+                return;
+            }
+
+            // Sincronizar los horarios más recientes desde appState.participants si ya llegaron de Firestore
+            const matchingSubmission = appState.participants.find(
+                p => p.name.toLowerCase() === saved.name.toLowerCase()
+            );
+
+            let resolvedSlots = Array.isArray(saved.slots) ? saved.slots : [];
+            if (matchingSubmission && matchingSubmission.blocks && matchingSubmission.blocks.size > 0) {
+                resolvedSlots = blocksSetToSlotsArray(matchingSubmission.blocks);
+                saveMyLocalSubmission(appState.surveyCode, matchingSubmission.name, resolvedSlots);
+            }
+
+            appState.mySubmittedName = matchingSubmission ? matchingSubmission.name : saved.name;
+            appState.mySubmittedSlots = resolvedSlots;
+            updateBackToMySubmissionButton();
+
+            // Si el usuario no está actualmente editando su borrador, mostrar la tarjeta de confirmación con "Modificar horarios"
+            const isCurrentlyEditingDraft = appState.currentDraftSlots.length > 0;
+            if (forceShowConfirmation || (!isCurrentlyEditingDraft && resolvedSlots.length > 0)) {
+                showWaitingConfirmationView(appState.mySubmittedName, appState.mySubmittedSlots);
+            }
+        }
+
         function copyTextToClipboard(text, label = 'Texto') {
             const tempInput = document.createElement('input');
             tempInput.value = text;
@@ -1099,12 +1275,14 @@
                                     loadedParticipants.push({
                                         id: docSnap.id,
                                         name: sub.name,
+                                        uid: sub.uid || null,
                                         blocks: new Set(sub.blocks)
                                     });
                                 }
                             });
                             appState.participants = loadedParticipants;
                             renderParticipantsList();
+                            restoreSavedParticipantSessionIfAny(false);
                             syncCompletionState();
                         }, (error) => {
                             console.warn("Error en sincronización de respuestas:", error);
@@ -1112,6 +1290,7 @@
 
                         evaluateAdminRole(data);
                         enterWorkspace();
+                        restoreSavedParticipantSessionIfAny(true);
                         syncCompletionState();
                         return true;
                     }
@@ -1141,6 +1320,7 @@
                 ? localData.submissions.map(sub => ({
                     id: sub.id || sanitizeDocId(sub.name),
                     name: sub.name,
+                    uid: sub.uid || null,
                     blocks: new Set(sub.blocks || [])
                 }))
                 : [];
@@ -1151,6 +1331,7 @@
 
             evaluateAdminRole(localData);
             enterWorkspace();
+            restoreSavedParticipantSessionIfAny(true);
             syncCompletionState();
             return true;
         }
@@ -1564,6 +1745,7 @@
             updateAdminUI();
             renderDraftSlots();
             renderParticipantsList();
+            updateBackToMySubmissionButton();
         }
 
         DOM.slotDateSelect?.addEventListener('change', () => {
@@ -1766,25 +1948,12 @@
 
                 appState.mySubmittedName = name;
                 appState.mySubmittedSlots = [...appState.currentDraftSlots];
-
-                if (DOM.submittedUserTitle) {
-                    DOM.submittedUserTitle.textContent = `${name}, tus horarios ingresados son los siguientes:`;
-                }
-                if (DOM.submittedSlotsSummary) {
-                    DOM.submittedSlotsSummary.innerHTML = appState.mySubmittedSlots.map(slot => `
-                        <div class="inline-flex items-center gap-2 px-3.5 py-2 bg-indigo-50 text-indigo-900 border border-indigo-200 rounded-xl text-xs font-semibold">
-                            <span>${formatDateSpanish(slot.date)}</span>
-                            <span class="text-indigo-400">•</span>
-                            <span>${slot.start} a ${slot.end} hs</span>
-                        </div>
-                    `).join('');
-                }
+                saveMyLocalSubmission(appState.surveyCode, name, appState.mySubmittedSlots);
 
                 appState.currentDraftSlots = [];
                 renderDraftSlots();
 
-                DOM.privateInputCard?.classList.add('hidden');
-                DOM.waitingConfirmationCard?.classList.remove('hidden');
+                showWaitingConfirmationView(name, appState.mySubmittedSlots);
 
                 showToast(savedToCloud ? `Disponibilidad de "${name}" sincronizada en vivo.` : `Disponibilidad de "${name}" guardada.`, 'success');
             } catch (err) {
@@ -1796,7 +1965,7 @@
             }
         });
 
-        DOM.btnEditSubmittedSlots?.addEventListener('click', () => {
+        function openSubmittedSlotsEditor() {
             if (!appState.mySubmittedName) return;
 
             const submittedName = appState.mySubmittedName;
@@ -1804,6 +1973,7 @@
 
             DOM.waitingConfirmationCard?.classList.add('hidden');
             DOM.privateInputCard?.classList.remove('hidden');
+            DOM.btnBackToMySubmission?.classList.add('hidden');
 
             if (DOM.participantNameInput) {
                 const hasOption = Array.from(DOM.participantNameInput.options).some(
@@ -1820,11 +1990,20 @@
 
             renderDraftSlots();
             showToast(`Editando los horarios de ${submittedName}. Al terminar, presiona "Enviar disponibilidad".`, 'info');
+        }
+
+        DOM.btnEditSubmittedSlots?.addEventListener('click', () => {
+            openSubmittedSlotsEditor();
+        });
+
+        DOM.btnBackToMySubmission?.addEventListener('click', () => {
+            openSubmittedSlotsEditor();
         });
 
         DOM.btnNextParticipant?.addEventListener('click', () => {
             DOM.waitingConfirmationCard?.classList.add('hidden');
             DOM.privateInputCard?.classList.remove('hidden');
+            updateBackToMySubmissionButton();
             DOM.participantNameInput?.focus();
         });
 
