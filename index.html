@@ -948,7 +948,8 @@
         function getMatchingDatesForWeekday(selectedISO) {
             const targetDay = getWeekdayIndex(selectedISO);
             if (targetDay < 0) return [];
-            return appState.datesList.filter(dateISO => getWeekdayIndex(dateISO) === targetDay);
+            const todayISO = getTodayISO();
+            return appState.datesList.filter(dateISO => dateISO >= todayISO && getWeekdayIndex(dateISO) === targetDay);
         }
 
         function updateRepeatWeekdayOption() {
@@ -1730,12 +1731,27 @@
 
             if (DOM.slotDateSelect) {
                 DOM.slotDateSelect.innerHTML = '';
-                appState.datesList.forEach(dateISO => {
+                const todayISO = getTodayISO();
+                const upcomingDates = appState.datesList.filter(dateISO => dateISO >= todayISO);
+
+                if (upcomingDates.length === 0) {
                     const option = document.createElement('option');
-                    option.value = dateISO;
-                    option.textContent = formatDateSpanish(dateISO, false);
+                    option.value = '';
+                    option.textContent = 'El período de esta encuesta ya finalizó';
                     DOM.slotDateSelect.appendChild(option);
-                });
+                    DOM.slotDateSelect.disabled = true;
+                    if (DOM.btnAddSlot) DOM.btnAddSlot.disabled = true;
+                } else {
+                    DOM.slotDateSelect.disabled = false;
+                    if (DOM.btnAddSlot) DOM.btnAddSlot.disabled = false;
+                    upcomingDates.forEach(dateISO => {
+                        const option = document.createElement('option');
+                        option.value = dateISO;
+                        option.textContent = formatDateSpanish(dateISO, false);
+                        DOM.slotDateSelect.appendChild(option);
+                    });
+                }
+
                 if (DOM.repeatWeekdayCheckbox) {
                     DOM.repeatWeekdayCheckbox.checked = false;
                 }
@@ -1781,6 +1797,10 @@
 
         DOM.btnAddSlot?.addEventListener('click', () => {
             const date = DOM.slotDateSelect.value;
+            if (!date || date < getTodayISO()) {
+                showToast('Selecciona una fecha vigente (hoy o posterior).', 'error');
+                return;
+            }
             const start = DOM.slotStartSelect.value;
             const end = DOM.slotEndSelect.value;
 
@@ -2096,10 +2116,12 @@
                 return;
             }
 
+            const todayISO = getTodayISO();
             const firstBlocks = Array.from(participantsList[0].blocks);
-            const commonBlocks = firstBlocks.filter(block =>
-                participantsList.every(p => p.blocks.has(block))
-            );
+            const commonBlocks = firstBlocks.filter(block => {
+                const [blockDate] = block.split('|');
+                return blockDate >= todayISO && participantsList.every(p => p.blocks.has(block));
+            });
 
             DOM.resultBanner.classList.remove('hidden');
 
@@ -2115,9 +2137,9 @@
                             </svg>
                         </div>
                         <div>
-                            <h3 class="text-xl font-bold text-rose-900">No hay coincidencia en este período</h3>
+                            <h3 class="text-xl font-bold text-rose-900">No hay coincidencia vigente en este período</h3>
                             <p class="text-sm text-rose-700 mt-1 leading-relaxed">
-                                Todos completaron su encuesta, pero entre <strong>${groupLabel}</strong> no existe ningún día y horario en común dentro del rango seleccionado. Los horarios individuales permanecen ocultos.
+                                Todos completaron su encuesta, pero entre <strong>${groupLabel}</strong> no existe ningún día y horario vigente en común dentro del rango seleccionado. Los horarios individuales permanecen ocultos.
                             </p>
                         </div>
                     </div>
