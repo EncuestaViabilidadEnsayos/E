@@ -2281,8 +2281,6 @@
                 });
             });
 
-            // Ordenar por: 1) más integrantes, 2) mayor duración, 3) fecha y hora más próxima
-            allRankedOptions.sort((a, b) => {
             // Ordenar únicamente por: 1) más integrantes, 2) mayor duración (la fecha es indistinta)
             allRankedOptions.sort((a, b) => {
                 if (b.count !== a.count) return b.count - a.count;
